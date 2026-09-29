@@ -16,6 +16,7 @@ from chevede.core.models import (
     PipelineStep,
     PromptVersion,
     RunVideo,
+    Scene,
     SnapshotModel,
     SystemSetting,
     SystemSettingRevision,
@@ -334,6 +335,30 @@ class PipelineStepAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request: HttpRequest, obj: PipelineStep | None = None) -> bool:
+        return False
+
+
+@admin.register(Scene)
+class SceneAdmin(admin.ModelAdmin):
+    list_display = ("run", "video", "position", "start_ms", "end_ms")
+    list_filter = ("run",)
+    readonly_fields = (
+        "run",
+        "video",
+        "position",
+        "start_ms",
+        "end_ms",
+        "representative_frame",
+        "config_hash",
+    )
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: Scene | None = None) -> bool:
+        return False
+
+    def has_delete_permission(self, request: HttpRequest, obj: Scene | None = None) -> bool:
         return False
 
 

@@ -24,6 +24,8 @@ di formato e retry di `ffprobe`; 32 test complessivi passano su PostgreSQL.
 Il campione non prova ancora file corrotto reale o frame rate variabile. La
 decisione è in `docs/decisions/2026-09-29-inventario-archivi.md`.
 
+**Preprocessing audio 2026-09-29:** `preprocess_video_audio` è accodato su CPU con lock per coppia run/video. Estrae WAV PCM mono 16 kHz solo in `/work`, salva stato e hash della run in `PipelineStep`, salta l'artefatto già completo e riaccoda gli errori transitori con backoff entro il limite configurato. File senza traccia audio diventano `skipped`; audio invalido e sorgente cambiata fermano il passo. La tabella `Scene` e l'admin in sola lettura sono pronti, ma il rilevamento dei tagli, i fotogrammi e la persistenza delle scene sono ancora da implementare. Quattro test PostgreSQL coprono idempotenza, ripresa, backoff e salto di video senza audio; 36 test complessivi passano. L'estrazione reale del WebM VP9/Opus breve ha prodotto PCM 16 kHz mono. `ruff` e `mypy` passano. L'aggiunta di PySceneDetect/PyAV è in attesa della conferma richiesta al committente; non è una prova di scene o frame rate variabile.
+
 ## Domande da fare qui
 
 Quali metadati di catalogo esistono già? Come trattare i codec non decodificabili e i duplicati rilevati?

@@ -57,6 +57,9 @@ CATALOG: tuple[SettingDefinition, ...] = (
     SettingDefinition(
         "scene_sampling_interval_seconds", "float", 10.0, "next_batch", True, {"minimum": 0.01}
     ),
+    SettingDefinition(
+        "preprocess_ffmpeg_timeout_seconds", "integer", 3600, "immediate", validation={"minimum": 1}
+    ),
     SettingDefinition("asr_language", "string", "auto", "next_batch", True, {"min_length": 2}),
     SettingDefinition("asr_vad_enabled", "boolean", True, "next_batch", True, {"choices": [True]}),
     SettingDefinition(

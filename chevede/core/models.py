@@ -843,6 +843,51 @@ class PipelineStep(models.Model):
         return f"{self.name}: {self.video}"
 
 
+class Scene(models.Model):
+    run = models.ForeignKey(AnalysisRun, on_delete=models.PROTECT, related_name="scenes")
+    video = models.ForeignKey(Video, on_delete=models.PROTECT, related_name="scenes")
+    position = models.PositiveIntegerField("posizione")
+    start_ms = models.PositiveBigIntegerField("inizio (ms)")
+    end_ms = models.PositiveBigIntegerField("fine (ms)")
+    representative_frame = models.CharField("fotogramma rappresentativo", max_length=2048)
+    config_hash = models.CharField("hash configurazione", max_length=64, editable=False)
+
+    class Meta:
+        verbose_name = "scena"
+        verbose_name_plural = "scene"
+        ordering: ClassVar[list[str]] = ["position"]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["run", "video", "position"], name="unique_scene_position"
+            ),
+            models.CheckConstraint(
+                condition=Q(end_ms__gt=models.F("start_ms")), name="scene_positive_duration"
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        frame = PurePosixPath(self.representative_frame)
+        if frame.is_absolute() or ".." in frame.parts or not frame.parts:
+            raise ValidationError(
+                {"representative_frame": "Serve un percorso relativo all'area di lavoro"}
+            )
+        if self.run_id is not None and self.video_id is not None:
+            if not RunVideo.objects.filter(run_id=self.run_id, video_id=self.video_id).exists():
+                raise ValidationError("Il video non appartiene alla run")
+            if self.config_hash and self.config_hash != self.run.configuration.digest:
+                raise ValidationError("L'hash della scena non corrisponde alla run")
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        if not self.config_hash:
+            self.config_hash = self.run.configuration.digest
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return f"{self.video}: {self.start_ms}–{self.end_ms} ms"
+
+
 class Correction(models.Model):
     class Target(models.TextChoices):
         VIDEO = "video", "Video"
