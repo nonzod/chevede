@@ -10,5 +10,6 @@ Non spostare i file originali durante una scansione. In esecuzione l'archivio
 viene montato in sola lettura; file temporanei e dati derivati vanno nell'area
 di lavoro configurata.
 
-Stato: i file e i casi reali sono attesi dal committente. I criteri di qualità
-e gli obiettivi prestazionali sono ancora da concordare.
+Stato: due video WebM sono presenti e leggibili. Mancano le domande in
+`prompts/casi.md`, la conferma del permesso d'uso nella prova e i criteri di
+qualità e prestazione.

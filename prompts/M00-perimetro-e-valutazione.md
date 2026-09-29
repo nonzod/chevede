@@ -7,16 +7,19 @@
 
 - [ ] Concordare un campione con audio difficile, silenzi, musica, interviste, riprese lunghe e codec diversi.
 - [ ] Raccogliere domande reali e risultati attesi, distinguendo visivo, parlato e catalogo.
-- [ ] Registrare la RTX 4070 Ti con 12 GB di VRAM come hardware iniziale; raccogliere spazio locale, mount e disponibilità dei modelli come dati di configurazione.
+- [x] Registrare la RTX 4070 Ti con 12 GB di VRAM come hardware iniziale; raccogliere spazio locale, mount e disponibilità dei modelli come dati di configurazione.
 - [ ] Concordare criteri funzionali per qualità e recupero degli errori; tenere gli obiettivi prestazionali legati alla singola installazione.
 
-**Avanzamento 2026-09-29:** il committente ha indicato `demo/video/` per i file e
-`demo/prompts/` per le domande. Le directory e un modello per annotare i casi
-sono pronti, ma non contengono ancora video né domande reali. La RTX 4070 Ti
-12 GB è registrata nella decisione sull'hardware; spazio, mount reali e
-disponibilità dei modelli restano da raccogliere. Nessun criterio funzionale o
-prestazionale è stato ancora concordato. Prossimo passo: il committente deposita
-campione e casi attesi; poi si esaminano copertura, errori e criteri.
+**Avanzamento 2026-09-29:** `demo/video/` contiene due WebM, letti in sola
+lettura tramite `/archives`: uno AV1/Opus di circa 23 minuti e uno VP9/Opus
+di circa 2 minuti. `ffprobe` legge entrambi; la copertura di silenzi, audio
+difficile, interviste e frame rate variabile non è ancora verificata.
+`demo/prompts/casi.md` non contiene domande né risultati attesi. La macchina
+iniziale è una RTX 4070 Ti nominale da 12 GB; `nvidia-smi` riporta 12282 MiB,
+senza costituire un benchmark. Sul volume locale c'erano circa 374 GB liberi;
+`./models` era vuota. Nessun criterio funzionale o prestazionale è stato ancora
+concordato. Prossimo passo: annotare permesso d'uso, 3–5 domande con risultati
+attesi e copertura dei casi mancanti, poi definire criteri di valutazione.
 
 ## Domande da fare qui
 

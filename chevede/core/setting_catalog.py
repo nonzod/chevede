@@ -69,6 +69,21 @@ CATALOG: tuple[SettingDefinition, ...] = (
         "inventory_scan_interval_minutes", "integer", 60, "immediate", validation={"minimum": 1}
     ),
     SettingDefinition(
+        "inventory_fingerprint_bytes",
+        "integer",
+        1048576,
+        "immediate",
+        True,
+        {"minimum": 1},
+    ),
+    SettingDefinition(
+        "inventory_ffprobe_timeout_seconds",
+        "integer",
+        120,
+        "immediate",
+        validation={"minimum": 1},
+    ),
+    SettingDefinition(
         "inventory_extensions",
         "list",
         ["mp4", "mov", "avi", "mkv", "mxf"],

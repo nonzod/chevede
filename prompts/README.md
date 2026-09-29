@@ -3,11 +3,11 @@
 ## Punto attuale
 
 - **Ultimo aggiornamento:** 2026-09-29.
-- **Fatto:** base Django/PostgreSQL/Compose e worker verificati; M02 include profili GPU, 21 impostazioni revisionate, snapshot con riferimenti protetti ai modelli, run di confronto, importazione locale su `maintenance`, registro modelli e contratti degli adattatori con fake. Predisposto `demo/` per il campione.
-- **Stato del prodotto:** fondazioni M01 funzionanti in sviluppo; pipeline, ricerca e chat ancora da implementare.
-- **Milestone in corso:** M00 (dati del campione attesi), M01 (IP/nome host LAN atteso) e attività indipendenti di M02.
-- **Prossima azione:** completare l'importazione da Hugging Face e il flusso di approvazione/benchmark di M02; esporre importazione e pubblicazione nell'admin dopo la scelta dei ruoli. Ricevere video in `demo/video/`, domande/attesi in `demo/prompts/` e IP/nome host LAN.
-- **Blocchi:** M00 attende file e casi reali dal committente. Questo non blocca le attività indipendenti di sviluppo.
+- **Fatto:** base Django/PostgreSQL/Compose e worker verificati; M02 include profili GPU, 23 impostazioni revisionate, snapshot con riferimenti protetti ai modelli, run di confronto, importazione locale su `maintenance`, registro modelli e fake. Due video WebM sono presenti in `demo/video/`. M03 ha un inventario CPU verificato sui due file.
+- **Stato del prodotto:** fondazioni e inventario funzionanti in sviluppo; preprocessing, pipeline GPU, ricerca e chat ancora da implementare.
+- **Milestone in corso:** M00 (domande e criteri attesi), M01 (IP/nome host LAN atteso), M02 (ruoli, importazione remota e benchmark pendenti) e attività indipendenti di M03.
+- **Prossima azione:** proseguire M03 con preprocessing e scene; completare importazione/attivazione M02 appena definiti ruoli e token. Ricevere 3–5 domande con attesi in `demo/prompts/`, permesso d'uso dei video e IP/nome host LAN.
+- **Blocchi:** M00 attende domande, risultati attesi e criteri dal committente. Questo non blocca le attività indipendenti di sviluppo.
 
 ## Fonti e perimetro
 
@@ -26,7 +26,7 @@ Stati ammessi: **da iniziare**, **in corso**, **bloccata**, **completata**. Una 
 | [M00](M00-perimetro-e-valutazione.md) | Campione e criteri di valutazione concordati | — | in corso |
 | [M01](M01-fondazioni.md) | Applicazione, database e ambiente di sviluppo | M00 | in corso (attività indipendenti) |
 | [M02](M02-configurazione-e-modelli.md) | Configurazioni, registro modelli e run tracciabili | M01 | in corso (attività indipendenti) |
-| [M03](M03-inventario-e-preprocessing.md) | Video censiti e preparati in sicurezza | M02 | da iniziare |
+| [M03](M03-inventario-e-preprocessing.md) | Video censiti e preparati in sicurezza | M02 | in corso (attività indipendenti) |
 | [M04](M04-adattatori-e-integrazione.md) | Adattatori e integrazione funzionale | M02 | da iniziare |
 | [M05](M05-pipeline-gpu.md) | Lotti GPU affidabili e riprendibili | M03, M04 | da iniziare |
 | [M06](M06-ricerca-ibrida.md) | Ricerca verificabile con permessi | M05 | da iniziare |
@@ -34,7 +34,12 @@ Stati ammessi: **da iniziare**, **in corso**, **bloccata**, **completata**. Una 
 | [M08](M08-gestione-operativa.md) | Admin completo e convivenza chat/ingestione | M07 | da iniziare |
 | [M09](M09-collaudo-e-rilascio.md) | Installazione recuperabile e collaudata | M08 | da iniziare |
 
-M03 e M04 possono procedere indipendentemente dopo M02. L'integrazione automatica usa fake e non richiede benchmark GPU. Le prove sull'hardware disponibile accompagnano lo sviluppo e alimentano i profili. Health check, log e test accompagnano lo sviluppo fin da M01; M09 completa il collaudo operativo.
+Le parti di M03 che usano catalogo, impostazioni e worker CPU sono eseguibili
+mentre M02 attende ruoli e importazione remota; non dipendono dall'attivazione
+dei modelli. M03 e M04 possono poi procedere indipendentemente. L'integrazione
+automatica usa fake e non richiede benchmark GPU. Le prove sull'hardware
+disponibile accompagnano lo sviluppo e alimentano i profili. Health check,
+log e test accompagnano lo sviluppo fin da M01; M09 completa il collaudo operativo.
 
 ## Come usare questi file
 
@@ -66,5 +71,6 @@ M03 e M04 possono procedere indipendentemente dopo M02. L'integrazione automatic
 | 2026-09-29 | M02 catalogo e registro | Catalogo, run, lotti, passi e correzioni migrati; pubblicazione atomica non esposta nell'admin. Registro modelli immutabile con schemi runtime e verifica separata per profilo. Importazione da cartella locale sulla coda `maintenance`, con checksum e ripetizione sicura. 20 test passano su PostgreSQL, `ruff`, `mypy` e controllo migrazioni passano. Benchmark reale e ruoli ancora pendenti. | Collegare i modelli attivati agli snapshot ed esporre importazione nell'admin dopo la scelta dei ruoli. Attesi campione M00 e host LAN. |
 | 2026-09-29 | M02 snapshot e adattatori | Snapshot ora costruiti da modelli abilitati e prompt registrati; FK `SnapshotModel` protegge i modelli usati, anche con recupero degli snapshot precedenti. Catalogo di 21 parametri installato e reinstallato senza sovrascrivere valori. Contratti/fake per ASR, diarizzazione, embedding e output strutturati. 24 test passano su PostgreSQL, `ruff` e `mypy` passano; migrazioni fino a `0010` applicate. Prova GPU reale pendente. | Completare flusso di importazione, approvazione e benchmark. Attesi ruoli/token, campione M00 e host LAN. |
 | 2026-09-29 | M02 run di confronto e importazione locale | `create_analysis_run` salva snapshot/video atomicamente; pubblicazione solo con tutti i video indicizzati. Comando Django per accodare l'importazione locale con JSON validato. 25 test passano su PostgreSQL, `ruff` e `mypy` passano. Benchmark reale ancora pendente. | Completare importazione remota, ruoli e flusso di attivazione; attendere campione e host LAN. |
+| 2026-09-29 | M00 campione e M03 inventario | Due WebM letti con `ffprobe` (AV1/Opus e VP9/Opus); workstation 12282 MiB VRAM dichiarati dal driver, circa 374 GB liberi, modelli assenti. `scan_archives` con impronta, metadati, spostamenti, possibili duplicati e gestione mount; 3 scansioni reali da 2 file, 0 errori, 2 record. 32 test, `ruff` e `mypy` passano. | M00 attende domande/attesi e permesso d'uso; M03 prosegue con preprocessing e scene, M02 con importazione/ruoli. |
 
 Per le prossime righe: aggiungere riferimenti a file, test o misure, domande rimaste aperte e primo passo della sessione successiva.

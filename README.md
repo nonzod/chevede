@@ -54,6 +54,13 @@ I parametri operativi iniziali si installano con
 `docker compose exec web python manage.py seed_system_settings`. Il comando è
 idempotente e conserva i valori modificati nell'admin.
 
+Per l'inventario, creare un `Archive` nell'admin con mount `/archives` e
+abilitare nelle impostazioni le estensioni dei video presenti. Il campione
+attuale usa WebM, da aggiungere a `inventory_extensions`. Avviare la scansione
+con `docker compose exec web python manage.py scan_archives`; il comando
+accoda un job CPU per ogni archivio abilitato. Stato ed errori sono visibili
+nelle scansioni dell'admin. Gli archivi sono montati in sola lettura.
+
 ## Controlli
 
 I test usano il database PostgreSQL del progetto e si eseguono senza GPU:

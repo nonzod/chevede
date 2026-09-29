@@ -41,3 +41,22 @@ def enqueue_local_model_import(payload: dict[str, object]) -> int:
     return import_local_model.configure(lock=f"model-import:{request.folder}").defer(
         payload=request.model_dump(mode="json")
     )
+
+
+@app.task(queue=CPU_QUEUE)
+def scan_archives(archive_id: int) -> dict[str, object]:
+    from chevede.core.inventory import scan_archive
+
+    scan = scan_archive(archive_id)
+    return {
+        "scan_id": scan.pk,
+        "status": scan.status,
+        "files_seen": scan.files_seen,
+        "probe_errors": scan.probe_errors,
+    }
+
+
+def enqueue_archive_scan(archive_id: int) -> int:
+    if isinstance(archive_id, bool) or archive_id <= 0:
+        raise ValueError("L'ID dell'archivio deve essere positivo")
+    return scan_archives.configure(lock=f"archive:{archive_id}").defer(archive_id=archive_id)

@@ -498,6 +498,34 @@ class Archive(models.Model):
         return self.name
 
 
+class ArchiveScan(models.Model):
+    class Status(models.TextChoices):
+        RUNNING = "running", "In corso"
+        COMPLETE = "complete", "Completata"
+        FAILED = "failed", "Errore"
+
+    archive = models.ForeignKey(
+        Archive, on_delete=models.PROTECT, related_name="scans", verbose_name="archivio"
+    )
+    status = models.CharField(
+        "stato", max_length=16, choices=Status.choices, default=Status.RUNNING
+    )
+    settings_snapshot = models.JSONField("impostazioni della scansione")
+    config_hash = models.CharField("hash configurazione", max_length=64)
+    files_seen = models.PositiveBigIntegerField("file visti", default=0)
+    probe_errors = models.PositiveBigIntegerField("errori ffprobe", default=0)
+    error_code = models.CharField("codice errore", max_length=80, blank=True)
+    started_at = models.DateTimeField("iniziata il", auto_now_add=True)
+    finished_at = models.DateTimeField("terminata il", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "scansione archivio"
+        verbose_name_plural = "scansioni archivi"
+
+    def __str__(self) -> str:
+        return f"{self.archive}: {self.pk} ({self.status})"
+
+
 class Video(models.Model):
     archive = models.ForeignKey(
         Archive, on_delete=models.PROTECT, related_name="videos", verbose_name="archivio"
@@ -506,6 +534,28 @@ class Video(models.Model):
     filename = models.CharField("nome file", max_length=512)
     title = models.CharField("titolo", max_length=512)
     catalog_metadata = models.JSONField("metadati di catalogo", default=dict, blank=True)
+    technical_metadata = models.JSONField("metadati tecnici", default=dict, blank=True)
+    size_bytes = models.PositiveBigIntegerField("dimensione (byte)", null=True, blank=True)
+    modified_ns = models.PositiveBigIntegerField("modifica (ns)", null=True, blank=True)
+    edge_checksum = models.CharField("impronta SHA-256", max_length=64, blank=True)
+    present = models.BooleanField("presente nell'ultima scansione", default=True)
+    probe_error = models.CharField("errore ffprobe", max_length=80, blank=True)
+    duplicate_of = models.ForeignKey(
+        "self",
+        on_delete=models.PROTECT,
+        related_name="duplicates",
+        null=True,
+        blank=True,
+        verbose_name="possibile duplicato di",
+    )
+    last_seen_scan = models.ForeignKey(
+        ArchiveScan,
+        on_delete=models.PROTECT,
+        related_name="seen_videos",
+        null=True,
+        blank=True,
+        verbose_name="ultima scansione",
+    )
     created_at = models.DateTimeField("creato il", auto_now_add=True)
     updated_at = models.DateTimeField("aggiornato il", auto_now=True)
 
@@ -530,6 +580,8 @@ class Video(models.Model):
             raise ValidationError({"relative_path": "Il percorso deve restare nell'archivio"})
         if parts[-1] != self.filename:
             raise ValidationError({"filename": "Il nome file deve corrispondere al percorso"})
+        if self.duplicate_of_id == self.pk and self.pk is not None:
+            raise ValidationError({"duplicate_of": "Un video non può duplicare sé stesso"})
 
     def save(self, *args: object, **kwargs: object) -> None:
         self.full_clean()

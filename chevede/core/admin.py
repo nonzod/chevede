@@ -5,6 +5,7 @@ from chevede.core.models import (
     AnalysisBatch,
     AnalysisRun,
     Archive,
+    ArchiveScan,
     BatchVideo,
     ConfigurationSnapshot,
     Correction,
@@ -203,11 +204,55 @@ class ArchiveAdmin(admin.ModelAdmin):
     filter_horizontal = ("allowed_groups",)
 
 
+@admin.register(ArchiveScan)
+class ArchiveScanAdmin(admin.ModelAdmin):
+    list_display = ("archive", "status", "files_seen", "probe_errors", "started_at")
+    list_filter = ("status", "archive")
+    readonly_fields = (
+        "archive",
+        "status",
+        "settings_snapshot",
+        "config_hash",
+        "files_seen",
+        "probe_errors",
+        "error_code",
+        "started_at",
+        "finished_at",
+    )
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: ArchiveScan | None = None) -> bool:
+        return False
+
+    def has_delete_permission(self, request: HttpRequest, obj: ArchiveScan | None = None) -> bool:
+        return False
+
+
 @admin.register(Video)
 class VideoAdmin(admin.ModelAdmin):
-    list_display = ("title", "filename", "archive", "updated_at")
-    list_filter = ("archive",)
+    list_display = ("title", "filename", "archive", "present", "probe_error", "updated_at")
+    list_filter = ("archive", "present", "probe_error")
     search_fields = ("title", "filename", "relative_path")
+    readonly_fields = (
+        "archive",
+        "relative_path",
+        "filename",
+        "technical_metadata",
+        "size_bytes",
+        "modified_ns",
+        "edge_checksum",
+        "present",
+        "probe_error",
+        "duplicate_of",
+        "last_seen_scan",
+        "created_at",
+        "updated_at",
+    )
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
 
 
 @admin.register(AnalysisRun)
