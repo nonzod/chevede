@@ -1,10 +1,49 @@
 """Pubblicazione atomica dell'unica esecuzione visibile alla chat."""
 
+from collections.abc import Mapping, Sequence
+
 from django.core.exceptions import ValidationError
 from django.db import connection, transaction
 from django.utils import timezone
 
-from chevede.core.models import AnalysisRun
+from chevede.core.configuration_service import (
+    build_configuration_payload,
+    get_configuration_snapshot,
+)
+from chevede.core.models import (
+    AnalysisRun,
+    HardwareProfile,
+    ModelRecord,
+    PipelineStep,
+    PromptVersion,
+    RunVideo,
+    Video,
+)
+
+
+@transaction.atomic
+def create_analysis_run(
+    name: str,
+    profile: HardwareProfile,
+    *,
+    model_records: Mapping[str, ModelRecord],
+    prompt_versions: Mapping[str, PromptVersion],
+    video_ids: Sequence[int],
+    created_by_id: int | None = None,
+) -> AnalysisRun:
+    if not video_ids or len(video_ids) != len(set(video_ids)):
+        raise ValidationError("La run richiede video esistenti e senza duplicati")
+    available = set(Video.objects.filter(pk__in=video_ids).values_list("pk", flat=True))
+    if available != set(video_ids):
+        raise ValidationError("Uno o più video della run non esistono")
+    payload = build_configuration_payload(
+        profile, model_records=model_records, prompt_versions=prompt_versions
+    )
+    snapshot = get_configuration_snapshot(payload)
+    run = AnalysisRun.objects.create(name=name, configuration=snapshot, created_by_id=created_by_id)
+    for video_id in video_ids:
+        RunVideo.objects.create(run=run, video_id=video_id)
+    return run
 
 
 def publish_analysis_run(run_id: int) -> AnalysisRun:
@@ -16,6 +55,19 @@ def publish_analysis_run(run_id: int) -> AnalysisRun:
             raise ValidationError("Solo una run completata può essere pubblicata")
         if not run.run_videos.exists():
             raise ValidationError("La run deve contenere almeno un video")
+        selected_video_ids = set(run.run_videos.values_list("video_id", flat=True))
+        indexed_video_ids = set(
+            PipelineStep.objects.filter(
+                run=run,
+                video_id__in=selected_video_ids,
+                name=PipelineStep.Name.INDEXED,
+                unit_key="video",
+                status=PipelineStep.Status.COMPLETE,
+                config_hash=run.configuration.digest,
+            ).values_list("video_id", flat=True)
+        )
+        if indexed_video_ids != selected_video_ids:
+            raise ValidationError("Tutti i video della run devono essere indicizzati")
         AnalysisRun.objects.filter(published=True).exclude(pk=run.pk).update(
             published=False, published_at=None
         )

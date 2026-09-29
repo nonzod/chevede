@@ -5,7 +5,7 @@ from pathlib import Path, PurePosixPath
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from chevede.core.models import ModelRecord
 
@@ -22,6 +22,14 @@ class LocalModelImport(BaseModel):
     runtime_parameters: dict[str, object] = Field(default_factory=dict)
     supported_languages: list[str] = Field(default_factory=list)
     license_name: str = Field(min_length=1)
+
+    @field_validator("folder")
+    @classmethod
+    def relative_folder(cls, value: str) -> str:
+        relative = PurePosixPath(value)
+        if relative.is_absolute() or not relative.parts or ".." in relative.parts:
+            raise ValueError("La cartella deve essere relativa alla directory modelli")
+        return value
 
 
 def directory_checksum(folder: Path) -> str:

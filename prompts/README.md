@@ -3,10 +3,10 @@
 ## Punto attuale
 
 - **Ultimo aggiornamento:** 2026-09-29.
-- **Fatto:** base Django/PostgreSQL/Compose e worker verificati; M02 include profili GPU, 21 impostazioni revisionate, snapshot con riferimenti protetti ai modelli, catalogo/run/lotti, registro modelli e contratti degli adattatori con fake. Predisposto `demo/` per il campione.
+- **Fatto:** base Django/PostgreSQL/Compose e worker verificati; M02 include profili GPU, 21 impostazioni revisionate, snapshot con riferimenti protetti ai modelli, run di confronto, importazione locale su `maintenance`, registro modelli e contratti degli adattatori con fake. Predisposto `demo/` per il campione.
 - **Stato del prodotto:** fondazioni M01 funzionanti in sviluppo; pipeline, ricerca e chat ancora da implementare.
 - **Milestone in corso:** M00 (dati del campione attesi), M01 (IP/nome host LAN atteso) e attività indipendenti di M02.
-- **Prossima azione:** completare l'importazione da Hugging Face e il flusso di approvazione/benchmark di M02; esporre l'importazione locale nell'admin dopo la scelta dei ruoli. Ricevere video in `demo/video/`, domande/attesi in `demo/prompts/` e IP/nome host LAN.
+- **Prossima azione:** completare l'importazione da Hugging Face e il flusso di approvazione/benchmark di M02; esporre importazione e pubblicazione nell'admin dopo la scelta dei ruoli. Ricevere video in `demo/video/`, domande/attesi in `demo/prompts/` e IP/nome host LAN.
 - **Blocchi:** M00 attende file e casi reali dal committente. Questo non blocca le attività indipendenti di sviluppo.
 
 ## Fonti e perimetro
@@ -65,5 +65,6 @@ M03 e M04 possono procedere indipendentemente dopo M02. L'integrazione automatic
 | 2026-09-29 | M02 snapshot e prompt | `PromptVersion` immutabile e `ConfigurationSnapshot` con SHA-256 canonico; 12 test verificano quali cambi generano un nuovo hash. Migrazione applicata. | Aggiungere `AnalysisRun` e riferimenti sui dati; completare registro modelli e importazione. |
 | 2026-09-29 | M02 catalogo e registro | Catalogo, run, lotti, passi e correzioni migrati; pubblicazione atomica non esposta nell'admin. Registro modelli immutabile con schemi runtime e verifica separata per profilo. Importazione da cartella locale sulla coda `maintenance`, con checksum e ripetizione sicura. 20 test passano su PostgreSQL, `ruff`, `mypy` e controllo migrazioni passano. Benchmark reale e ruoli ancora pendenti. | Collegare i modelli attivati agli snapshot ed esporre importazione nell'admin dopo la scelta dei ruoli. Attesi campione M00 e host LAN. |
 | 2026-09-29 | M02 snapshot e adattatori | Snapshot ora costruiti da modelli abilitati e prompt registrati; FK `SnapshotModel` protegge i modelli usati, anche con recupero degli snapshot precedenti. Catalogo di 21 parametri installato e reinstallato senza sovrascrivere valori. Contratti/fake per ASR, diarizzazione, embedding e output strutturati. 24 test passano su PostgreSQL, `ruff` e `mypy` passano; migrazioni fino a `0010` applicate. Prova GPU reale pendente. | Completare flusso di importazione, approvazione e benchmark. Attesi ruoli/token, campione M00 e host LAN. |
+| 2026-09-29 | M02 run di confronto e importazione locale | `create_analysis_run` salva snapshot/video atomicamente; pubblicazione solo con tutti i video indicizzati. Comando Django per accodare l'importazione locale con JSON validato. 25 test passano su PostgreSQL, `ruff` e `mypy` passano. Benchmark reale ancora pendente. | Completare importazione remota, ruoli e flusso di attivazione; attendere campione e host LAN. |
 
 Per le prossime righe: aggiungere riferimenti a file, test o misure, domande rimaste aperte e primo passo della sessione successiva.

@@ -66,6 +66,12 @@ l'importazione Hugging Face, benchmark reale e attivazione controllata;
 nessun modello è stato validato sull'hardware. Decisione in
 `docs/decisions/2026-09-29-registro-modelli.md`.
 - [ ] Implementare importazione da cartella locale o Hugging Face sulla coda `maintenance`, proteggendo i token; attivazione subordinata a verifica di licenza e benchmark.
+
+**Importazione locale 2026-09-29:** un comando Django legge e valida i metadati
+JSON da `/work`, poi accoda `import_local_model` sulla coda `maintenance`. Il
+worker legge la cartella sotto `/models`, calcola un checksum e registra il
+modello inattivo senza sostituire un record esistente. L'importazione remota,
+la gestione del token e l'azione admin restano aperte.
 - [x] Definire interfacce degli adattatori e fake; impedire sostituzione dei modelli in uso e cancellazione di quelli referenziati da run pubblicate.
 
 **Contratti 2026-09-29:** interfacce per ASR, diarizzazione, embedding e output
@@ -74,6 +80,13 @@ nel fake ASR. I modelli sono immutabili e i riferimenti degli snapshot li
 proteggono con `PROTECT`. I runtime effettivi appartengono a M04. Passano 24
 test su PostgreSQL, `ruff` e `mypy`.
 - [ ] Gestire run separate di confronto e pubblicazione esplicita, conservando i riferimenti alla configurazione sui dati prodotti.
+
+**Run di confronto 2026-09-29:** `create_analysis_run` salva snapshot e video in
+un'unica transazione. Due run possono usare gli stessi video con prompt o
+modelli diversi. `publish_analysis_run` richiede ora un passo `indexed`
+completato per ogni video della run; lo scambio della run pubblicata resta
+atomico. L'azione admin e i permessi di pubblicazione attendono la decisione
+sui ruoli. Passano 25 test su PostgreSQL.
 
 ## Domande da fare qui
 

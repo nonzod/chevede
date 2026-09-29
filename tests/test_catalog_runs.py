@@ -14,10 +14,11 @@ from chevede.core.models import (
     Correction,
     HardwareProfile,
     PipelineStep,
+    PromptVersion,
     RunVideo,
     Video,
 )
-from chevede.core.run_service import publish_analysis_run
+from chevede.core.run_service import create_analysis_run, publish_analysis_run
 
 
 @pytest.mark.django_db
@@ -51,20 +52,43 @@ def test_only_completed_run_is_published_and_snapshot_is_fixed() -> None:
     video = Video.objects.create(
         archive=archive, relative_path="video.mp4", filename="video.mp4", title="Video"
     )
-    first = AnalysisRun.objects.create(name="prima", configuration=snapshot)
-    second = AnalysisRun.objects.create(name="seconda", configuration=snapshot)
-    RunVideo.objects.create(run=first, video=video)
-    RunVideo.objects.create(run=second, video=video)
+    first = create_analysis_run(
+        "prima", profile, model_records={}, prompt_versions={}, video_ids=[video.pk]
+    )
+    new_prompt = PromptVersion.objects.create(name="visual", version=1, template="Describe")
+    second = create_analysis_run(
+        "seconda",
+        profile,
+        model_records={},
+        prompt_versions={"visual": new_prompt},
+        video_ids=[video.pk],
+    )
+    assert first.configuration_id == snapshot.pk
+    assert second.configuration_id != first.configuration_id
+
+    with pytest.raises(ValidationError, match="duplicati"):
+        create_analysis_run(
+            "errata", profile, model_records={}, prompt_versions={}, video_ids=[video.pk, video.pk]
+        )
+    assert AnalysisRun.objects.count() == 2
 
     with pytest.raises(ValidationError, match="completata"):
         publish_analysis_run(first.pk)
     first.status = AnalysisRun.Status.COMPLETE
     first.save()
+    with pytest.raises(ValidationError, match="indicizzati"):
+        publish_analysis_run(first.pk)
+    PipelineStep.objects.create(
+        run=first, video=video, name=PipelineStep.Name.INDEXED, status=PipelineStep.Status.COMPLETE
+    )
     publish_analysis_run(first.pk)
     assert AnalysisRun.objects.get(pk=first.pk).published
 
     second.status = AnalysisRun.Status.COMPLETE
     second.save()
+    PipelineStep.objects.create(
+        run=second, video=video, name=PipelineStep.Name.INDEXED, status=PipelineStep.Status.COMPLETE
+    )
     publish_analysis_run(second.pk)
     first.refresh_from_db()
     second.refresh_from_db()

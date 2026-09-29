@@ -38,6 +38,13 @@ in sola lettura. L'immagine separata `worker-gpu` si costruisce con
 controllato di vLLM arriveranno con registro modelli e adattatori. L'indice
 visibile al worker è configurabile in `.env`, senza assumere il numero di GPU.
 
+Per registrare una cartella già presente in `./models`, preparare un JSON in
+`.work/metadata.json` con `name`, `type`, `runtime`, `folder` (relativo a
+`./models`), `revision` e `license_name`. Quindi accodare il job con
+`docker compose exec web python manage.py import_local_model /work/metadata.json`.
+Il worker `maintenance` calcola il checksum e registra il modello inattivo.
+La verifica della licenza e il benchmark precedono l'abilitazione sul profilo.
+
 Il profilo hardware della prima postazione si importa una sola volta con
 `docker compose exec web python manage.py import_hardware_profile config/profiles/initial.json`.
 È poi modificabile nell'admin. Il file JSON registra la capacità dichiarata;
