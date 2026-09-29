@@ -151,6 +151,7 @@ activemq-data/
 .env
 .envrc
 .venv
+.work/
 env/
 venv/
 ENV/
@@ -217,5 +218,16 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Demo contents
-demo/
+# Conservare gli schemi di valutazione, escludere i video e i casi reali.
+demo/*
+!demo/README.md
+!demo/prompts/
+demo/prompts/*
+!demo/prompts/casi.md
+!demo/video/
+demo/video/*
+!demo/video/.gitkeep
+
+# Modelli importati localmente; mantenere solo la directory.
+models/*
+!models/.gitkeep

@@ -1,0 +1,134 @@
+x-app: &app
+  build: .
+  env_file: .env
+  environment:
+    POSTGRES_HOST: postgres
+    CHEVEDE_WORK_DIR: /work
+    HF_HUB_OFFLINE: "1"
+  volumes:
+    - type: bind
+      source: ${CHEVEDE_WORK_HOST_PATH:?Impostare CHEVEDE_WORK_HOST_PATH}
+      target: /work
+      bind:
+        create_host_path: false
+    - type: bind
+      source: ${CHEVEDE_ARCHIVE_HOST_PATH:?Impostare CHEVEDE_ARCHIVE_HOST_PATH}
+      target: /archives
+      read_only: true
+      bind:
+        create_host_path: false
+  depends_on:
+    postgres:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.6-pg17-trixie
+    env_file: .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    command: python manage.py migrate --noinput
+    restart: "no"
+
+  web:
+    <<: *app
+    command: python manage.py runserver_json --noreload --skip-checks 0.0.0.0:8000
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "${CHEVEDE_WEB_BIND:-127.0.0.1}:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  worker-cpu:
+    <<: *app
+    command: python -m chevede.jobs.worker
+    volumes:
+      - type: bind
+        source: ${CHEVEDE_WORK_HOST_PATH:?Impostare CHEVEDE_WORK_HOST_PATH}
+        target: /work
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${CHEVEDE_ARCHIVE_HOST_PATH:?Impostare CHEVEDE_ARCHIVE_HOST_PATH}
+        target: /archives
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${CHEVEDE_MODELS_HOST_PATH:?Impostare CHEVEDE_MODELS_HOST_PATH}
+        target: /models
+        bind:
+          create_host_path: false
+    environment:
+      POSTGRES_HOST: postgres
+      CHEVEDE_WORK_DIR: /work
+      HF_HUB_OFFLINE: "1"
+      CHEVEDE_WORKER_QUEUES: cpu,maintenance
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "manage.py", "procrastinate", "healthchecks"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  worker-gpu:
+    profiles: ["gpu"]
+    gpus: all
+    build:
+      context: .
+      dockerfile: docker/worker-gpu.Dockerfile
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      CHEVEDE_WORK_DIR: /work
+      HF_HUB_OFFLINE: "1"
+      CUDA_VISIBLE_DEVICES: ${CHEVEDE_GPU_VISIBLE_DEVICES:?Impostare CHEVEDE_GPU_VISIBLE_DEVICES}
+      CHEVEDE_WORKER_QUEUES: gpu
+    volumes:
+      - type: bind
+        source: ${CHEVEDE_WORK_HOST_PATH:?Impostare CHEVEDE_WORK_HOST_PATH}
+        target: /work
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${CHEVEDE_ARCHIVE_HOST_PATH:?Impostare CHEVEDE_ARCHIVE_HOST_PATH}
+        target: /archives
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${CHEVEDE_MODELS_HOST_PATH:?Impostare CHEVEDE_MODELS_HOST_PATH}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: python -m chevede.jobs.worker
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "manage.py", "procrastinate", "healthchecks"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  postgres_data:

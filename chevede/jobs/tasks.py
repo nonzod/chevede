@@ -1,0 +1,43 @@
+from chevede.jobs import CPU_QUEUE, GPU_QUEUE, MAINTENANCE_QUEUE, app
+
+
+@app.task(queue=CPU_QUEUE)
+def probe_job(marker: str) -> str:
+    return marker
+
+
+def enqueue_probe(marker: str) -> None:
+    probe_job.defer(marker=marker)
+
+
+@app.task(queue=GPU_QUEUE)
+def probe_gpu_job(gpu_index: int, marker: str) -> str:
+    """Job finto per verificare routing e lock senza caricare modelli."""
+    return f"{gpu_index}:{marker}"
+
+
+def enqueue_gpu_probe(gpu_index: int, marker: str) -> int:
+    if isinstance(gpu_index, bool) or gpu_index < 0:
+        raise ValueError("L'indice GPU deve essere un intero non negativo")
+    return probe_gpu_job.configure(lock=f"gpu:{gpu_index}").defer(
+        gpu_index=gpu_index, marker=marker
+    )
+
+
+@app.task(queue=MAINTENANCE_QUEUE)
+def import_local_model(payload: dict[str, object]) -> int:
+    from chevede.core.model_import import LocalModelImport, register_local_model
+
+    request = LocalModelImport.model_validate(payload)
+    record = register_local_model(request)
+    assert record.pk is not None
+    return record.pk
+
+
+def enqueue_local_model_import(payload: dict[str, object]) -> int:
+    from chevede.core.model_import import LocalModelImport
+
+    request = LocalModelImport.model_validate(payload)
+    return import_local_model.configure(lock=f"model-import:{request.folder}").defer(
+        payload=request.model_dump(mode="json")
+    )

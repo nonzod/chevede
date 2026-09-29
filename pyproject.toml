@@ -1,0 +1,40 @@
+[project]
+name = "chevede"
+version = "0.1.0"
+description = "Ricerca semantica locale per archivi video"
+requires-python = ">=3.13,<3.15"
+dependencies = [
+    "Django==5.2.17",
+    "psycopg[binary]==3.3.6",
+    "pydantic==2.13.5",
+    "procrastinate[django]==3.10.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.18,<2",
+    "pytest>=8.4,<9",
+    "pytest-django>=4.11,<5",
+    "ruff>=0.13,<1",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "chevede.settings"
+python_files = ["test_*.py"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.mypy]
+python_version = "3.13"
+files = ["chevede", "tests"]
+check_untyped_defs = true
+ignore_missing_imports = true
+
+[build-system]
+requires = ["setuptools>=80,<81"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["chevede*"]

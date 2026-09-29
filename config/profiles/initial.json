@@ -1,0 +1,8 @@
+{
+  "name": "RTX 4070 Ti - postazione iniziale",
+  "strategy": "phased",
+  "active": true,
+  "gpus": [
+    {"device_index": 0, "vram_mib": 12288}
+  ]
+}

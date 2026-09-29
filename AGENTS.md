@@ -3,7 +3,7 @@
 Ricerca semantica su un archivio video: i video vengono trascritti, divisi in scene e descritti da un VLM.
 Una chat risponde con titolo, file, percorso e minuto.
 Gira in locale su una workstation. Dimensione dell'archivio, numero di GPU, VRAM, modelli e dimensione dei lotti **possono cambiare**: sono sempre parametri, mai assunzioni nel codice.
-Fonte di verità: `docs/architettura-tecnica.pdf`. Se questo file e il documento divergono, **chiedi** prima di scegliere.
+Fonte di verità: `docs/CHEVEDE_Architettura_tecnica_v1.pdf`. Per le indicazioni hardware successive del committente vale la decisione in `docs/decisions/2026-09-29-sviluppo-indipendente-hardware.md`. Per altre divergenze tra questo file e il documento, **chiedi** prima di scegliere.
 
 ## Stack (fissato, non sostituire)
 - Python, **Django LTS** (admin, ORM, auth). Pydantic per schemi e validazione.
@@ -79,7 +79,9 @@ In **modalità ridotta** (vLLM non disponibile) la chat fa ricerca ibrida dirett
 docker compose up -d postgres web worker-cpu
 docker compose exec web python manage.py migrate
 docker compose exec web pytest
-ruff check . && ruff format --check . && mypy .
+docker compose exec web ruff check .
+docker compose exec web ruff format --check .
+docker compose exec web mypy .
 ```
 
 ## Come lavorare in ogni sessione
@@ -92,4 +94,4 @@ ruff check . && ruff format --check . && mypy .
 7. Lo sviluppo è indipendente dall'hardware: la RTX 4070 Ti con 12 GB di VRAM è solo la macchina iniziale di prova. Supporta tramite configurazione anche hardware professionale e più GPU. I benchmark tarano e validano i singoli profili, non determinano le funzionalità da implementare né bloccano lo sviluppo.
 8. **Blocca un'attività solo quando non è possibile eseguire una verifica necessaria**, neppure con test automatici, adattatori fake o client finti adeguati. L'assenza di GPU, vLLM o benchmark reali non è di per sé un blocco. Distingui i test funzionali dalle prove reali di un profilo: i fake non certificano prestazioni o compatibilità hardware. Registra le prove reali ancora da eseguire e non dichiarare validata una configurazione non provata.
 9. Se una verifica necessaria è impossibile, indica cosa non puoi testare, perché e cosa serve per sbloccarla. Lascia incompleta l'attività interessata e prosegui con quelle indipendenti; interrompi l'intero lavoro solo quando non restano attività eseguibili e verificabili.
-10. A fine sessione e al completamento di ogni milestone, aggiorna checklist e `prompts/README.md`: attività effettivamente concluse, test eseguiti ed esito, verifiche pendenti, eventuali blocchi e prossimo passo concreto. Segna una milestone completata solo quando i suoi criteri di completamento sono soddisfatti. Mantieni sempre esplicito il punto da cui ripartire.
+10. A fine sessione e al completamento di ogni milestone, aggiorna checklist e `prompts/README.md`: attività effettivamente concluse, test eseguiti ed esito, verifiche pendenti, eventuali blocchi e prossimo passo concreto. Segna una milestone completata solo quando i suoi criteri di completamento sono soddisfatti. Mantieni sempre esplicito il punto da cui ripartire. Fai la commit e push.

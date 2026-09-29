@@ -3,15 +3,15 @@
 ## Punto attuale
 
 - **Ultimo aggiornamento:** 2026-09-29.
-- **Fatto:** lettura dell'architettura, ricognizione del repository e roadmap aggiornata per sviluppo indipendente dall'hardware.
-- **Stato del prodotto:** repository iniziale con documentazione; applicazione e infrastruttura ancora da sviluppare.
-- **Milestone in corso:** nessuna.
-- **Prossima azione:** avviare M00 e concordare campione e criteri funzionali di valutazione. Hardware iniziale già indicato: RTX 4070 Ti con 12 GB di VRAM.
-- **Blocchi:** nessuno per la pianificazione; dati e accessi per le prove da concordare in M00.
+- **Fatto:** base Django/PostgreSQL/Compose e worker verificati; M02 include profili GPU, impostazioni revisionate, prompt immutabili, hash della configurazione, catalogo/run/lotti e schema del registro modelli. Predisposto `demo/` per il campione.
+- **Stato del prodotto:** fondazioni M01 funzionanti in sviluppo; pipeline, ricerca e chat ancora da implementare.
+- **Milestone in corso:** M00 (dati del campione attesi), M01 (IP/nome host LAN atteso) e attività indipendenti di M02.
+- **Prossima azione:** collegare i modelli registrati e verificati agli snapshot; esporre l'importazione locale nell'admin dopo la scelta dei ruoli. Ricevere video in `demo/video/`, domande/attesi in `demo/prompts/` e IP/nome host LAN.
+- **Blocchi:** M00 attende file e casi reali dal committente. Questo non blocca le attività indipendenti di sviluppo.
 
 ## Fonti e perimetro
 
-Fonte analizzata: [CHEVEDE_Architettura_tecnica_v1.pdf](../docs/CHEVEDE_Architettura_tecnica_v1.pdf), insieme ad [AGENTS.md](../AGENTS.md). Il percorso `docs/architettura-tecnica.pdf` citato in AGENTS.md non è presente: questa roadmap usa il PDF indicato nella richiesta, senza rinominare i documenti. Eventuali divergenze sostanziali vanno sottoposte al committente prima di implementare.
+Fonte confermata dal committente: [CHEVEDE_Architettura_tecnica_v1.pdf](../docs/CHEVEDE_Architettura_tecnica_v1.pdf), insieme ad [AGENTS.md](../AGENTS.md). Per l'hardware valgono le indicazioni successive annotate nella decisione del 2026-09-29; altre divergenze sostanziali vanno sottoposte al committente.
 
 Le milestone definiscono risultati verificabili. Modelli, tarature e dettagli ancora aperti saranno decisi durante il lavoro, con domande dirette. I numeri del PDF sono default modificabili, non vincoli di capacità.
 
@@ -23,9 +23,9 @@ Stati ammessi: **da iniziare**, **in corso**, **bloccata**, **completata**. Una 
 
 | Milestone | Risultato | Dipende da | Stato |
 |---|---|---|---|
-| [M00](M00-perimetro-e-valutazione.md) | Campione e criteri di valutazione concordati | — | da iniziare |
-| [M01](M01-fondazioni.md) | Applicazione, database e ambiente di sviluppo | M00 | da iniziare |
-| [M02](M02-configurazione-e-modelli.md) | Configurazioni, registro modelli e run tracciabili | M01 | da iniziare |
+| [M00](M00-perimetro-e-valutazione.md) | Campione e criteri di valutazione concordati | — | in corso |
+| [M01](M01-fondazioni.md) | Applicazione, database e ambiente di sviluppo | M00 | in corso (attività indipendenti) |
+| [M02](M02-configurazione-e-modelli.md) | Configurazioni, registro modelli e run tracciabili | M01 | in corso (attività indipendenti) |
 | [M03](M03-inventario-e-preprocessing.md) | Video censiti e preparati in sicurezza | M02 | da iniziare |
 | [M04](M04-adattatori-e-integrazione.md) | Adattatori e integrazione funzionale | M02 | da iniziare |
 | [M05](M05-pipeline-gpu.md) | Lotti GPU affidabili e riprendibili | M03, M04 | da iniziare |
@@ -56,5 +56,13 @@ M03 e M04 possono procedere indipendentemente dopo M02. L'integrazione automatic
 |---|---|---|---|
 | 2026-09-29 | Pianificazione | PDF letto; verificato repository iniziale; creata roadmap. Nessuna implementazione eseguita. | Iniziare M00. |
 | 2026-09-29 | Revisione roadmap | Recepita l'indicazione del committente: sviluppo indipendente dall'hardware; M04 diventa integrazione funzionale, senza approvazione del proseguimento basata sui benchmark. RTX 4070 Ti 12 GB registrata come hardware iniziale. | Iniziare M00 dai requisiti funzionali. |
+| 2026-09-29 | M00/M01 parziali | PDF confermato; predisposto `demo/`. Base Django/Compose/PostgreSQL avviata, migrazioni ed estensioni verificate, job CPU riuscito; 2 test e `ruff`/`mypy` passano. | Attendere video e domande reali per M00; proseguire M01 con immagini GPU/vLLM, lock e test dei worker. |
+| 2026-09-29 | M01 avanzata | Immagine GPU separata costruita, Dockerfile vLLM controllato; job fake GPU riuscito con `lock=gpu:0` e senza `queueing_lock`; worker CPU con log JSON. Bind archivio verificato in sola lettura e 4 test, `ruff`, `mypy` passano anche nel container web. | Sistemare log testuali del web e liveness del worker; video e domande M00 ancora attesi. |
+| 2026-09-29 | M01 base tecnica verificata | Web con avvio/richieste JSON e `/health/` funzionante; PostgreSQL/web/worker sani, job CPU riuscito. Tutte le attività tecniche M01 verificate senza GPU. | Attendere scelte d'installazione e campione M00; runtime GPU/vLLM da provare nelle milestone successive. |
+| 2026-09-29 | Percorsi M01 definiti | Il committente ha scelto percorsi locali e accesso LAN; `./models` configurato, con bind scrivibile per manutenzione e in sola lettura per GPU. IP/nome host LAN ancora atteso. | Configurare `DJANGO_ALLOWED_HOSTS` appena ricevuto; continuare M02 senza dipendere dal campione. |
+| 2026-09-29 | M02 profili hardware | Migrazione `HardwareProfile`/`HardwareGpu`, admin e importatore JSON; profilo iniziale da 12 GB caricato come dato, non misurato. Test per 0/1/3 GPU, 8 test e controlli statici passano. | Implementare impostazioni versionate e hash della configurazione; attendere dati M00 e host LAN. |
+| 2026-09-29 | M02 impostazioni versionate | `SystemSetting` tipizzato con default, effetto, regole Pydantic e revisione atomica; admin registra l'autore. Migrazione e 10 test passano su PostgreSQL. | Aggiungere catalogo parametri, hash globale, prompt e run; attendere campione e host LAN. |
+| 2026-09-29 | M02 snapshot e prompt | `PromptVersion` immutabile e `ConfigurationSnapshot` con SHA-256 canonico; 12 test verificano quali cambi generano un nuovo hash. Migrazione applicata. | Aggiungere `AnalysisRun` e riferimenti sui dati; completare registro modelli e importazione. |
+| 2026-09-29 | M02 catalogo e registro | Catalogo, run, lotti, passi e correzioni migrati; pubblicazione atomica non esposta nell'admin. Registro modelli immutabile con schemi runtime e verifica separata per profilo. Importazione da cartella locale sulla coda `maintenance`, con checksum e ripetizione sicura. 20 test passano su PostgreSQL, `ruff`, `mypy` e controllo migrazioni passano. Benchmark reale e ruoli ancora pendenti. | Collegare i modelli attivati agli snapshot ed esporre importazione nell'admin dopo la scelta dei ruoli. Attesi campione M00 e host LAN. |
 
 Per le prossime righe: aggiungere riferimenti a file, test o misure, domande rimaste aperte e primo passo della sessione successiva.
