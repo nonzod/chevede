@@ -15,6 +15,7 @@ from chevede.core.models import (
     PipelineStep,
     PromptVersion,
     RunVideo,
+    SnapshotModel,
     SystemSetting,
     SystemSettingRevision,
     Video,
@@ -177,6 +178,21 @@ class ConfigurationSnapshotAdmin(admin.ModelAdmin):
     def has_delete_permission(
         self, request: HttpRequest, obj: ConfigurationSnapshot | None = None
     ) -> bool:
+        return False
+
+
+@admin.register(SnapshotModel)
+class SnapshotModelAdmin(admin.ModelAdmin):
+    list_display = ("snapshot", "role", "model")
+    readonly_fields = ("snapshot", "role", "model")
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: SnapshotModel | None = None) -> bool:
+        return False
+
+    def has_delete_permission(self, request: HttpRequest, obj: SnapshotModel | None = None) -> bool:
         return False
 
 

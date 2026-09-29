@@ -413,6 +413,54 @@ class ConfigurationSnapshot(models.Model):
         return self.digest
 
 
+class SnapshotModel(models.Model):
+    snapshot = models.ForeignKey(
+        ConfigurationSnapshot,
+        on_delete=models.PROTECT,
+        related_name="model_references",
+        verbose_name="snapshot",
+    )
+    model = models.ForeignKey(
+        ModelRecord,
+        on_delete=models.PROTECT,
+        related_name="snapshot_references",
+        verbose_name="modello",
+    )
+    role = models.CharField("ruolo", max_length=120)
+
+    class Meta:
+        verbose_name = "modello nello snapshot"
+        verbose_name_plural = "modelli nello snapshot"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["snapshot", "role"], name="unique_snapshot_model_role")
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        if self.snapshot_id is None or self.model_id is None:
+            return
+        payload = ConfigurationPayload.model_validate(self.snapshot.payload)
+        selected = payload.models.get(self.role)
+        if selected is None or (
+            selected.record_id != self.model_id
+            or selected.revision != self.model.revision
+            or selected.checksum != self.model.checksum
+            or selected.runtime != self.model.runtime
+            or selected.quantization != (self.model.quantization or None)
+            or selected.params != self.model.runtime_parameters
+        ):
+            raise ValidationError("Il riferimento al modello non corrisponde allo snapshot")
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        if self.pk is not None:
+            raise ValidationError("Un riferimento nello snapshot è immutabile")
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return f"{self.snapshot.digest}: {self.role}"
+
+
 class Archive(models.Model):
     name = models.CharField("nome", max_length=200, unique=True)
     mount_path = models.CharField(

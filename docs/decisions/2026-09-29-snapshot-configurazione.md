@@ -11,5 +11,6 @@ prompt. Il suo SHA-256 identifica una riga immutabile `ConfigurationSnapshot`.
 snapshot conserva i valori effettivamente usati e distingue le run che
 producono risultati diversi. I parametri solo operativi non cambiano l'hash.
 
-**Passo successivo:** il registro modelli e `AnalysisRun` useranno questa riga;
-ogni dato derivato dovrà referenziare la run e l'hash.
+**Stato:** `AnalysisRun` usa lo snapshot; i modelli selezionati sono letti dal
+registro solo se abilitati sul profilo. `SnapshotModel` conserva riferimenti FK
+protetti. Le future tabelle derivate conserveranno run e hash.

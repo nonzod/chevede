@@ -43,6 +43,10 @@ Il profilo hardware della prima postazione si importa una sola volta con
 È poi modificabile nell'admin. Il file JSON registra la capacità dichiarata;
 non costituisce una misura reale della VRAM disponibile.
 
+I parametri operativi iniziali si installano con
+`docker compose exec web python manage.py seed_system_settings`. Il comando è
+idempotente e conserva i valori modificati nell'admin.
+
 ## Controlli
 
 I test usano il database PostgreSQL del progetto e si eseguono senza GPU:

@@ -2,23 +2,59 @@
 
 from collections.abc import Mapping
 
+from django.core.exceptions import ValidationError
+from django.db import transaction
+
 from chevede.core.configuration import (
     ConfigurationPayload,
     ModelSnapshot,
     PromptSnapshot,
     configuration_digest,
 )
-from chevede.core.models import ConfigurationSnapshot, HardwareProfile, SystemSetting
+from chevede.core.models import (
+    ConfigurationSnapshot,
+    HardwareProfile,
+    ModelProfileValidation,
+    ModelRecord,
+    PromptVersion,
+    SnapshotModel,
+    SystemSetting,
+)
 
 
 def build_configuration_payload(
     profile: HardwareProfile,
     *,
-    model_snapshots: Mapping[str, ModelSnapshot],
-    prompt_snapshots: Mapping[str, PromptSnapshot],
+    model_records: Mapping[str, ModelRecord],
+    prompt_versions: Mapping[str, PromptVersion],
 ) -> ConfigurationPayload:
     if profile.pk is None:
         raise ValueError("Il profilo hardware deve essere salvato")
+    models = {}
+    for key, selected in model_records.items():
+        if selected.pk is None:
+            raise ValidationError(f"Il modello {key} non è registrato")
+        record = ModelRecord.objects.get(pk=selected.pk)
+        if not ModelProfileValidation.objects.filter(
+            model=record, profile=profile, enabled=True
+        ).exists():
+            raise ValidationError(f"Il modello {key} non è abilitato sul profilo")
+        models[key] = ModelSnapshot(
+            record_id=record.pk,
+            revision=record.revision,
+            checksum=record.checksum,
+            runtime=record.runtime,
+            quantization=record.quantization or None,
+            params=record.runtime_parameters,
+        ).model_dump(mode="json")
+    prompts = {}
+    for key, selected in prompt_versions.items():
+        if selected.pk is None:
+            raise ValidationError(f"Il prompt {key} non è registrato")
+        prompt = PromptVersion.objects.get(pk=selected.pk)
+        prompts[key] = PromptSnapshot(
+            record_id=prompt.pk, version=prompt.version, checksum=prompt.checksum
+        ).model_dump(mode="json")
     settings = {
         setting.key: {"version": setting.version, "value": setting.value}
         for setting in SystemSetting.objects.filter(affects_results=True)
@@ -35,16 +71,13 @@ def build_configuration_payload(
                 "strategy": profile.strategy,
                 "gpus": gpus,
             },
-            "models": {
-                key: value.model_dump(mode="json") for key, value in model_snapshots.items()
-            },
-            "prompts": {
-                key: value.model_dump(mode="json") for key, value in prompt_snapshots.items()
-            },
+            "models": models,
+            "prompts": prompts,
         }
     )
 
 
+@transaction.atomic
 def get_configuration_snapshot(payload: ConfigurationPayload) -> ConfigurationSnapshot:
     digest = configuration_digest(payload)
     snapshot, _ = ConfigurationSnapshot.objects.get_or_create(
@@ -52,4 +85,12 @@ def get_configuration_snapshot(payload: ConfigurationPayload) -> ConfigurationSn
     )
     if snapshot.payload != payload.model_dump(mode="json"):
         raise ValueError("Hash di configurazione già associato a dati diversi")
+    for role, selected in payload.models.items():
+        reference, _ = SnapshotModel.objects.get_or_create(
+            snapshot=snapshot,
+            role=role,
+            defaults={"model_id": selected.record_id},
+        )
+        if reference.model_id != selected.record_id:
+            raise ValidationError("Lo snapshot ha un riferimento a un altro modello")
     return snapshot

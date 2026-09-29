@@ -1,0 +1,107 @@
+"""Default modificabili dei parametri operativi indicati nel documento tecnico."""
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+
+from chevede.core.models import SystemSetting
+
+
+@dataclass(frozen=True)
+class SettingDefinition:
+    key: str
+    value_type: str
+    default: Any
+    effect: str
+    affects_results: bool = False
+    validation: dict[str, Any] = field(default_factory=dict)
+
+
+CATALOG: tuple[SettingDefinition, ...] = (
+    SettingDefinition(
+        "worker_cpu_parallel_jobs", "integer", 2, "worker_restart", validation={"minimum": 1}
+    ),
+    SettingDefinition(
+        "worker_gpu_parallel_jobs", "integer", 1, "worker_restart", validation={"minimum": 1}
+    ),
+    SettingDefinition(
+        "batch_video_hours", "float", 8.0, "next_batch", validation={"minimum": 0.01}
+    ),
+    SettingDefinition("retry_max_attempts", "integer", 3, "immediate", validation={"minimum": 1}),
+    SettingDefinition(
+        "retry_backoff_initial_seconds", "integer", 30, "immediate", validation={"minimum": 1}
+    ),
+    SettingDefinition(
+        "retry_backoff_max_seconds", "integer", 600, "immediate", validation={"minimum": 1}
+    ),
+    SettingDefinition(
+        "vllm_request_timeout_seconds", "integer", 120, "immediate", validation={"minimum": 1}
+    ),
+    SettingDefinition(
+        "vllm_startup_timeout_seconds", "integer", 600, "next_batch", validation={"minimum": 1}
+    ),
+    SettingDefinition(
+        "scene_adaptive_threshold", "float", 3.0, "next_batch", True, {"minimum": 0.0}
+    ),
+    SettingDefinition(
+        "scene_min_duration_seconds", "float", 2.0, "next_batch", True, {"minimum": 0.01}
+    ),
+    SettingDefinition(
+        "scene_max_duration_seconds", "float", 60.0, "next_batch", True, {"minimum": 0.01}
+    ),
+    SettingDefinition(
+        "scene_merge_threshold", "float", 0.9, "next_batch", True, {"minimum": 0.0, "maximum": 1.0}
+    ),
+    SettingDefinition(
+        "scene_sampling_interval_seconds", "float", 10.0, "next_batch", True, {"minimum": 0.01}
+    ),
+    SettingDefinition("asr_language", "string", "auto", "next_batch", True, {"min_length": 2}),
+    SettingDefinition("asr_vad_enabled", "boolean", True, "next_batch", True, {"choices": [True]}),
+    SettingDefinition(
+        "chat_results_per_response", "integer", 10, "immediate", validation={"minimum": 1}
+    ),
+    SettingDefinition(
+        "chat_widening_attempts", "integer", 2, "immediate", validation={"minimum": 0}
+    ),
+    SettingDefinition(
+        "inventory_scan_interval_minutes", "integer", 60, "immediate", validation={"minimum": 1}
+    ),
+    SettingDefinition(
+        "inventory_extensions",
+        "list",
+        ["mp4", "mov", "avi", "mkv", "mxf"],
+        "immediate",
+        True,
+        {"min_length": 1},
+    ),
+    SettingDefinition("cleanup_temporary_files", "boolean", False, "next_batch"),
+    SettingDefinition("pause_audio_for_active_users", "boolean", True, "immediate"),
+)
+
+
+@transaction.atomic
+def seed_system_settings() -> int:
+    created_count = 0
+    for definition in CATALOG:
+        defaults = {
+            "value_type": definition.value_type,
+            "default_value": definition.default,
+            "value": definition.default,
+            "validation": definition.validation,
+            "effect": definition.effect,
+            "affects_results": definition.affects_results,
+        }
+        setting, created = SystemSetting.objects.get_or_create(
+            key=definition.key, defaults=defaults
+        )
+        if created:
+            created_count += 1
+        elif any(
+            getattr(setting, field) != value
+            for field, value in defaults.items()
+            if field != "value"
+        ):
+            raise ValidationError(f"La definizione di {definition.key} diverge dal catalogo")
+    return created_count

@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from pydantic import ValidationError as PydanticValidationError
 
 from chevede.core.models import SystemSetting
+from chevede.core.setting_catalog import CATALOG, seed_system_settings
 from chevede.core.setting_schema import validate_setting_value
 
 
@@ -48,3 +49,21 @@ def test_setting_records_each_change_and_preserves_definition() -> None:
         setting.save()
     setting.refresh_from_db()
     assert setting.effect == SystemSetting.Effect.NEXT_BATCH
+
+
+@pytest.mark.django_db
+def test_setting_catalog_is_idempotent_and_preserves_operator_values() -> None:
+    assert seed_system_settings() == len(CATALOG)
+    batch_size = SystemSetting.objects.get(key="batch_video_hours")
+    assert batch_size.value == 8.0
+    batch_size.value = 4.0
+    batch_size.save()
+    assert seed_system_settings() == 0
+    batch_size.refresh_from_db()
+    assert batch_size.value == 4.0
+    assert batch_size.revisions.count() == 2
+
+    vad = SystemSetting.objects.get(key="asr_vad_enabled")
+    vad.value = False
+    with pytest.raises(DjangoValidationError):
+        vad.save()

@@ -45,7 +45,7 @@ def test_video_paths_remain_inside_read_only_archive_mount() -> None:
 def test_only_completed_run_is_published_and_snapshot_is_fixed() -> None:
     profile = HardwareProfile.objects.create(name="test")
     snapshot = get_configuration_snapshot(
-        build_configuration_payload(profile, model_snapshots={}, prompt_snapshots={})
+        build_configuration_payload(profile, model_records={}, prompt_versions={})
     )
     archive = Archive.objects.create(name="prova", mount_path="/archives/prova")
     video = Video.objects.create(
@@ -74,7 +74,7 @@ def test_only_completed_run_is_published_and_snapshot_is_fixed() -> None:
 
     other_profile = HardwareProfile.objects.create(name="altro")
     other_snapshot = get_configuration_snapshot(
-        build_configuration_payload(other_profile, model_snapshots={}, prompt_snapshots={})
+        build_configuration_payload(other_profile, model_records={}, prompt_versions={})
     )
     second.configuration = other_snapshot
     with pytest.raises(ValidationError, match="immutabile"):
@@ -85,7 +85,7 @@ def test_only_completed_run_is_published_and_snapshot_is_fixed() -> None:
 def test_batch_steps_and_corrections_keep_run_and_config_hash() -> None:
     profile = HardwareProfile.objects.create(name="test")
     snapshot = get_configuration_snapshot(
-        build_configuration_payload(profile, model_snapshots={}, prompt_snapshots={})
+        build_configuration_payload(profile, model_records={}, prompt_versions={})
     )
     archive = Archive.objects.create(name="prova", mount_path="/archives/prova")
     videos = [

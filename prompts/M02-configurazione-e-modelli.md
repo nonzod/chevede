@@ -20,16 +20,12 @@ coprono zero, una e tre GPU; migrazione e importazione sono state verificate su
 PostgreSQL. Passano 8 test, `ruff` e `mypy`. Decisione in
 `docs/decisions/2026-09-29-profili-hardware.md`.
 
-**Prossimo passo M02:** popolare il catalogo dei parametri concreti e collegare
-gli snapshot alle run; poi registro modelli e importazione.
-
 **Avanzamento aggiuntivo 2026-09-29:** `SystemSetting` ora ha tipo, default,
 regole Pydantic, effetto (`subito`, `prossimo lotto`, `riavvio worker`), indicatore
 di influenza sui risultati e revisione. Una modifica al valore scrive
 `SystemSettingRevision` nella stessa transazione e registra l'utente; la
 definizione non è modificabile dall'admin dopo la creazione. Migrazione e test
-su PostgreSQL passano: 10 test totali. Restano da aggiungere il catalogo dei
-parametri concreti e il collegamento alle run.
+su PostgreSQL passano: 10 test totali.
 
 **Snapshot e prompt 2026-09-29:** `PromptVersion` ha testo, numero di versione e
 checksum, senza modifica in luogo. `ConfigurationSnapshot` salva JSON canonico
@@ -37,8 +33,7 @@ e SHA-256; il builder include solo impostazioni che influenzano i risultati e
 copia strategia/GPU, revisioni/checksum/parametri dei modelli e versioni dei
 prompt. I test verificano stabilità dell'hash per modifiche operative e cambio
 dell'hash per soglia, parametri modello e prompt. Migrazione applicata, 12 test
-passano su PostgreSQL. Nessuna run usa ancora gli snapshot: verrà aggiunta
-nella prossima attività M02. Decisione in
+passano su PostgreSQL. Decisione in
 `docs/decisions/2026-09-29-snapshot-configurazione.md`.
 - [x] Definire `Archive`, `Video`, `AnalysisRun`, `PipelineStep`, `Correction` e struttura dei lotti; introdurre i dati derivati nelle milestone pertinenti.
 
@@ -50,6 +45,14 @@ risultati e i permessi saranno completati con pipeline e ruoli. Scene e
 trascrizioni appartengono alle milestone successive. Migrazioni applicate,
 15 test passano su PostgreSQL. Decisione in
 `docs/decisions/2026-09-29-run-pubblicata.md`.
+
+**Aggiornamento 2026-09-29:** installati 21 parametri operativi modificabili;
+il comando di seed non sovrascrive le scelte esistenti. Gli snapshot ora
+ricostruiscono i modelli e i prompt dai record PostgreSQL e rifiutano modelli
+non abilitati sul profilo. La tabella `SnapshotModel` protegge con FK i modelli
+referenziati, anche da cancellazioni massive; una migrazione recupera gli
+eventuali riferimenti degli snapshot precedenti. Decisione sul catalogo in
+`docs/decisions/2026-09-29-catalogo-parametri.md`.
 - [ ] Creare registro modelli con tipo, runtime, percorso, revisione, checksum, quantizzazione, parametri validati, licenza, VRAM misurata e profili abilitati.
 
 **Registro modelli, schema 2026-09-29:** `ModelRecord` immutabile e
@@ -63,7 +66,13 @@ l'importazione Hugging Face, benchmark reale e attivazione controllata;
 nessun modello è stato validato sull'hardware. Decisione in
 `docs/decisions/2026-09-29-registro-modelli.md`.
 - [ ] Implementare importazione da cartella locale o Hugging Face sulla coda `maintenance`, proteggendo i token; attivazione subordinata a verifica di licenza e benchmark.
-- [ ] Definire interfacce degli adattatori e fake; impedire sostituzione dei modelli in uso e cancellazione di quelli referenziati da run pubblicate.
+- [x] Definire interfacce degli adattatori e fake; impedire sostituzione dei modelli in uso e cancellazione di quelli referenziati da run pubblicate.
+
+**Contratti 2026-09-29:** interfacce per ASR, diarizzazione, embedding e output
+strutturati, con dati Pydantic e sostituti deterministici. VAD obbligatorio
+nel fake ASR. I modelli sono immutabili e i riferimenti degli snapshot li
+proteggono con `PROTECT`. I runtime effettivi appartengono a M04. Passano 24
+test su PostgreSQL, `ruff` e `mypy`.
 - [ ] Gestire run separate di confronto e pubblicazione esplicita, conservando i riferimenti alla configurazione sui dati prodotti.
 
 ## Domande da fare qui
