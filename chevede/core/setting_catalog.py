@@ -43,6 +43,12 @@ CATALOG: tuple[SettingDefinition, ...] = (
         "vllm_startup_timeout_seconds", "integer", 600, "next_batch", validation={"minimum": 1}
     ),
     SettingDefinition(
+        "hf_download_timeout_seconds", "integer", 60, "immediate", validation={"minimum": 1}
+    ),
+    SettingDefinition(
+        "hf_download_max_workers", "integer", 4, "immediate", validation={"minimum": 1}
+    ),
+    SettingDefinition(
         "scene_adaptive_threshold", "float", 3.0, "next_batch", True, {"minimum": 0.0}
     ),
     SettingDefinition(
@@ -56,6 +62,26 @@ CATALOG: tuple[SettingDefinition, ...] = (
     ),
     SettingDefinition(
         "scene_sampling_interval_seconds", "float", 10.0, "next_batch", True, {"minimum": 0.01}
+    ),
+    SettingDefinition(
+        "scene_split_similarity_threshold",
+        "float",
+        0.8,
+        "next_batch",
+        True,
+        {"minimum": 0.0, "maximum": 1.0},
+    ),
+    SettingDefinition(
+        "scene_similarity_width_px", "integer", 128, "next_batch", True, {"minimum": 16}
+    ),
+    SettingDefinition("scene_frame_width_px", "integer", 768, "next_batch", True, {"minimum": 16}),
+    SettingDefinition(
+        "scene_jpeg_quality",
+        "integer",
+        85,
+        "next_batch",
+        True,
+        {"minimum": 1, "maximum": 100},
     ),
     SettingDefinition(
         "preprocess_ffmpeg_timeout_seconds", "integer", 3600, "immediate", validation={"minimum": 1}

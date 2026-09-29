@@ -25,6 +25,8 @@ attesi e copertura dei casi mancanti, poi definire criteri di valutazione.
 
 Quali video possiamo usare? Quali scadenze, orari di chat e finestre di elaborazione dobbiamo considerare? L'hardware futuro potrà essere definito in seguito, senza bloccare lo sviluppo.
 
+**Risposta 2026-09-29:** il committente non fissa obiettivi di tempo di risposta né fasce orarie di elaborazione; i relativi limiti operativi saranno configurabili. Il video in `demo/video/` è stato elaborato localmente per verificare M03. I casi reali e i risultati attesi sono ancora in compilazione in `demo/prompts/casi.md`; serviranno per valutare la qualità delle scene e della futura ricerca.
+
 ## Completata quando
 
 Campione e domande sono accessibili, le risposte attese sono annotate e i criteri di valutazione sono concordati. Le informazioni mancanti hanno un responsabile e un prossimo passo.

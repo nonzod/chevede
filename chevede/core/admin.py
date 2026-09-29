@@ -1,6 +1,15 @@
-from django.contrib import admin
-from django.http import HttpRequest
+from django import forms
+from django.contrib import admin, messages
+from django.core.exceptions import ValidationError
+from django.db.models import QuerySet
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import redirect, render
+from django.urls import URLPattern, path, reverse
+from django.utils import timezone
+from pydantic import ValidationError as PydanticValidationError
 
+from chevede.core.hf_import import HuggingFaceModelImport
+from chevede.core.model_import import LocalModelImport
 from chevede.core.models import (
     AnalysisBatch,
     AnalysisRun,
@@ -22,6 +31,34 @@ from chevede.core.models import (
     SystemSettingRevision,
     Video,
 )
+from chevede.core.run_service import publish_analysis_run
+from chevede.jobs.tasks import enqueue_huggingface_model_import, enqueue_local_model_import
+
+
+class LocalModelImportForm(forms.Form):
+    metadata = forms.JSONField(
+        label="Metadati del modello (JSON)", widget=forms.Textarea(attrs={"rows": 12})
+    )
+
+    def clean_metadata(self) -> dict[str, object]:
+        try:
+            request = LocalModelImport.model_validate(self.cleaned_data["metadata"])
+        except PydanticValidationError as error:
+            raise forms.ValidationError(str(error)) from error
+        return request.model_dump(mode="json")
+
+
+class HuggingFaceModelImportForm(forms.Form):
+    metadata = forms.JSONField(
+        label="Metadati Hugging Face (JSON)", widget=forms.Textarea(attrs={"rows": 15})
+    )
+
+    def clean_metadata(self) -> dict[str, object]:
+        try:
+            request = HuggingFaceModelImport.model_validate(self.cleaned_data["metadata"])
+        except PydanticValidationError as error:
+            raise forms.ValidationError(str(error)) from error
+        return request.model_dump(mode="json")
 
 
 class HardwareGpuInline(admin.TabularInline):
@@ -87,6 +124,7 @@ class SystemSettingRevisionAdmin(admin.ModelAdmin):
 
 @admin.register(ModelRecord)
 class ModelRecordAdmin(admin.ModelAdmin):
+    change_list_template = "admin/core/modelrecord/change_list.html"
     list_display = ("name", "type", "runtime", "revision", "license_name", "created_at")
     list_filter = ("type", "runtime")
     search_fields = ("name", "revision", "checksum", "license_name")
@@ -113,36 +151,120 @@ class ModelRecordAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request: HttpRequest, obj: ModelRecord | None = None) -> bool:
         return False
 
+    def get_urls(self) -> list[URLPattern]:
+        own_urls = [
+            path(
+                "import-local/",
+                self.admin_site.admin_view(self.import_local_view),
+                name="core_modelrecord_import_local",
+            ),
+            path(
+                "import-huggingface/",
+                self.admin_site.admin_view(self.import_huggingface_view),
+                name="core_modelrecord_import_huggingface",
+            ),
+        ]
+        return own_urls + super().get_urls()
+
+    def import_local_view(self, request: HttpRequest) -> HttpResponse:
+        if not request.user.is_superuser:
+            from django.core.exceptions import PermissionDenied
+
+            raise PermissionDenied
+        form = LocalModelImportForm(request.POST or None)
+        if request.method == "POST" and form.is_valid():
+            job_id = enqueue_local_model_import(form.cleaned_data["metadata"])
+            self.message_user(request, f"Importazione accodata: job {job_id}")
+            return redirect(reverse("admin:core_modelrecord_changelist"))
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Importa un modello locale",
+            "opts": self.model._meta,
+            "form": form,
+        }
+        return render(request, "admin/core/modelrecord/import_local.html", context)
+
+    def import_huggingface_view(self, request: HttpRequest) -> HttpResponse:
+        if not request.user.is_superuser:
+            from django.core.exceptions import PermissionDenied
+
+            raise PermissionDenied
+        form = HuggingFaceModelImportForm(request.POST or None)
+        if request.method == "POST" and form.is_valid():
+            job_id = enqueue_huggingface_model_import(form.cleaned_data["metadata"])
+            self.message_user(request, f"Importazione Hugging Face accodata: job {job_id}")
+            return redirect(reverse("admin:core_modelrecord_changelist"))
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Importa un modello da Hugging Face",
+            "opts": self.model._meta,
+            "form": form,
+        }
+        return render(request, "admin/core/modelrecord/import_huggingface.html", context)
+
 
 @admin.register(ModelProfileValidation)
 class ModelProfileValidationAdmin(admin.ModelAdmin):
     list_display = ("model", "profile", "measured_vram_mib", "benchmark_passed", "enabled")
     list_filter = ("profile", "benchmark_passed", "enabled")
     readonly_fields = (
-        "model",
-        "profile",
-        "measured_vram_mib",
-        "benchmark_passed",
-        "benchmarked_at",
         "license_reviewed_by",
         "license_reviewed_at",
         "enabled",
         "activated_by",
         "activated_at",
     )
+    actions = ("approve_license", "activate_model")
+
+    def get_readonly_fields(
+        self, request: HttpRequest, obj: ModelProfileValidation | None = None
+    ) -> tuple[str, ...]:
+        base = tuple(self.readonly_fields)
+        return base + (("model", "profile") if obj is not None else ())
 
     def has_add_permission(self, request: HttpRequest) -> bool:
-        return False
+        return request.user.is_superuser
 
     def has_change_permission(
         self, request: HttpRequest, obj: ModelProfileValidation | None = None
     ) -> bool:
-        return False
+        return request.user.is_superuser
 
     def has_delete_permission(
         self, request: HttpRequest, obj: ModelProfileValidation | None = None
     ) -> bool:
         return False
+
+    @admin.action(description="Conferma la verifica della licenza")
+    def approve_license(
+        self, request: HttpRequest, queryset: QuerySet[ModelProfileValidation]
+    ) -> None:
+        if not request.user.is_superuser:
+            raise ValidationError("Solo l'amministratore può verificare una licenza")
+        for validation in queryset:
+            validation.license_reviewed_by = request.user
+            validation.license_reviewed_at = timezone.now()
+            validation.save()
+        self.message_user(request, "Licenze verificate per i modelli selezionati")
+
+    @admin.action(description="Attiva sul profilo dopo licenza e benchmark")
+    def activate_model(
+        self, request: HttpRequest, queryset: QuerySet[ModelProfileValidation]
+    ) -> None:
+        if not request.user.is_superuser:
+            raise ValidationError("Solo l'amministratore può attivare un modello")
+        activated = 0
+        for validation in queryset:
+            validation.enabled = True
+            validation.activated_by = request.user
+            validation.activated_at = timezone.now()
+            try:
+                validation.save()
+            except ValidationError as error:
+                self.message_user(request, f"{validation}: {error}", level=messages.ERROR)
+                continue
+            activated += 1
+        self.message_user(request, f"Modelli attivati: {activated}")
 
 
 @admin.register(PromptVersion)
@@ -261,6 +383,13 @@ class AnalysisRunAdmin(admin.ModelAdmin):
     list_display = ("name", "status", "published", "created_at")
     list_filter = ("status", "published")
     readonly_fields = ("status", "published", "published_at", "created_by", "created_at")
+    actions = ("publish_selected",)
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return request.user.is_superuser
+
+    def has_change_permission(self, request: HttpRequest, obj: AnalysisRun | None = None) -> bool:
+        return request.user.is_superuser
 
     def get_readonly_fields(
         self, request: HttpRequest, obj: AnalysisRun | None = None
@@ -277,6 +406,21 @@ class AnalysisRunAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request: HttpRequest, obj: AnalysisRun | None = None) -> bool:
         return False
+
+    @admin.action(description="Pubblica la run selezionata")
+    def publish_selected(self, request: HttpRequest, queryset: QuerySet[AnalysisRun]) -> None:
+        if not request.user.is_superuser:
+            raise ValidationError("Solo l'amministratore può pubblicare una run")
+        if queryset.count() != 1:
+            self.message_user(request, "Seleziona una sola run", level=messages.ERROR)
+            return
+        run = queryset.get()
+        try:
+            publish_analysis_run(run.pk)
+        except ValidationError as error:
+            self.message_user(request, str(error), level=messages.ERROR)
+            return
+        self.message_user(request, f"Run pubblicata: {run}")
 
 
 @admin.register(RunVideo)

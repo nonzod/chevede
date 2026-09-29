@@ -56,6 +56,10 @@ services:
 
   worker-cpu:
     <<: *app
+    build:
+      context: .
+      args:
+        CHEVEDE_INSTALL_MAINTENANCE: "1"
     command: python -m chevede.jobs.worker
     volumes:
       - type: bind
@@ -74,10 +78,18 @@ services:
         target: /models
         bind:
           create_host_path: false
+      - type: bind
+        source: ./.secrets/hf_token
+        target: /run/secrets/hf_token
+        read_only: true
+        bind:
+          create_host_path: false
     environment:
       POSTGRES_HOST: postgres
       CHEVEDE_WORK_DIR: /work
       HF_HUB_OFFLINE: "1"
+      HF_HOME: /work/hf-cache
+      CHEVEDE_HF_TOKEN_FILE: /run/secrets/hf_token
       CHEVEDE_WORKER_QUEUES: cpu,maintenance
     depends_on:
       migrate:

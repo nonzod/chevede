@@ -152,6 +152,7 @@ activemq-data/
 .envrc
 .venv
 .work/
+.secrets/
 env/
 venv/
 ENV/

@@ -3,11 +3,11 @@
 ## Punto attuale
 
 - **Ultimo aggiornamento:** 2026-09-29.
-- **Fatto:** base Django/PostgreSQL/Compose e worker verificati; M02 include profili GPU, impostazioni revisionate, snapshot con riferimenti protetti ai modelli, run di confronto, importazione locale su `maintenance`, registro modelli e fake. Due video WebM sono presenti in `demo/video/`. M03 ha un inventario CPU verificato sui due file e l'estrazione audio WAV riprendibile per run.
-- **Stato del prodotto:** fondazioni, inventario e preprocessing audio funzionanti in sviluppo; scene, pipeline GPU, ricerca e chat ancora da implementare.
-- **Milestone in corso:** M00 (domande e criteri attesi), M01 (IP/nome host LAN atteso), M02 (ruoli, importazione remota e benchmark pendenti) e attività indipendenti di M03.
-- **Prossima azione:** aggiungere PySceneDetect/PyAV dopo la conferma richiesta, quindi implementare tagli, unione/divisione e fotogrammi con persistenza `Scene`; completare importazione/attivazione M02 appena definiti ruoli e token. Ricevere 3–5 domande con attesi in `demo/prompts/`, permesso d'uso dei video e IP/nome host LAN.
-- **Blocchi:** M00 attende domande, risultati attesi e criteri dal committente. Questo non blocca le attività indipendenti di sviluppo.
+- **Fatto:** fondazioni e accesso LAN verificati; registro modelli, admin e importazione locale/Hugging Face sulla coda `maintenance` implementati. Inventario e preprocessing CPU completati: il campione AV1/Opus di circa 23 minuti ha prodotto 310 scene; la ripetizione non ha duplicato scene né ricalcolato i passi.
+- **Stato del prodotto:** fondazioni, inventario e preprocessing CPU funzionanti. Il download Hugging Face e la compatibilità dei modelli reali richiedono ancora prova con token e benchmark; pipeline GPU, ricerca e chat non sono implementate.
+- **Milestone in corso:** M00 (casi e risultati attesi in compilazione) e M04 (adattatori runtime). M01, M02 e M03 hanno soddisfatto i criteri funzionali; le prove reali dei singoli modelli restano pendenti e non sono dichiarate superate.
+- **Prossima azione:** verificare build, test e worker aggiornati; poi proseguire M04 con gli adattatori runtime. Quando il committente completa `demo/prompts/casi.md`, chiudere M00 e valutare la qualità delle scene sui casi reali.
+- **Verifiche pendenti:** importazione Hugging Face con token e modello scelto, benchmark hardware e casi attesi M00. Le verifiche funzionali con fake non certificano compatibilità o prestazioni dei modelli reali.
 
 ## Fonti e perimetro
 
@@ -24,10 +24,10 @@ Stati ammessi: **da iniziare**, **in corso**, **bloccata**, **completata**. Una 
 | Milestone | Risultato | Dipende da | Stato |
 |---|---|---|---|
 | [M00](M00-perimetro-e-valutazione.md) | Campione e criteri di valutazione concordati | — | in corso |
-| [M01](M01-fondazioni.md) | Applicazione, database e ambiente di sviluppo | M00 | in corso (attività indipendenti) |
-| [M02](M02-configurazione-e-modelli.md) | Configurazioni, registro modelli e run tracciabili | M01 | in corso (attività indipendenti) |
-| [M03](M03-inventario-e-preprocessing.md) | Video censiti e preparati in sicurezza | M02 | in corso (attività indipendenti) |
-| [M04](M04-adattatori-e-integrazione.md) | Adattatori e integrazione funzionale | M02 | da iniziare |
+| [M01](M01-fondazioni.md) | Applicazione, database e ambiente di sviluppo | M00 | completata (verifica funzionale) |
+| [M02](M02-configurazione-e-modelli.md) | Configurazioni, registro modelli e run tracciabili | M01 | completata (verifica funzionale; prove reali pendenti) |
+| [M03](M03-inventario-e-preprocessing.md) | Video censiti e preparati in sicurezza | M02 | completata (verifica funzionale) |
+| [M04](M04-adattatori-e-integrazione.md) | Adattatori e integrazione funzionale | M02 | da iniziare (prossima attività) |
 | [M05](M05-pipeline-gpu.md) | Lotti GPU affidabili e riprendibili | M03, M04 | da iniziare |
 | [M06](M06-ricerca-ibrida.md) | Ricerca verificabile con permessi | M05 | da iniziare |
 | [M07](M07-chat.md) | Chat persistente e modalità ridotta | M06 | da iniziare |
@@ -73,5 +73,8 @@ log e test accompagnano lo sviluppo fin da M01; M09 completa il collaudo operati
 | 2026-09-29 | M02 run di confronto e importazione locale | `create_analysis_run` salva snapshot/video atomicamente; pubblicazione solo con tutti i video indicizzati. Comando Django per accodare l'importazione locale con JSON validato. 25 test passano su PostgreSQL, `ruff` e `mypy` passano. Benchmark reale ancora pendente. | Completare importazione remota, ruoli e flusso di attivazione; attendere campione e host LAN. |
 | 2026-09-29 | M00 campione e M03 inventario | Due WebM letti con `ffprobe` (AV1/Opus e VP9/Opus); workstation 12282 MiB VRAM dichiarati dal driver, circa 374 GB liberi, modelli assenti. `scan_archives` con impronta, metadati, spostamenti, possibili duplicati e gestione mount; 3 scansioni reali da 2 file, 0 errori, 2 record. 32 test, `ruff` e `mypy` passano. | M00 attende domande/attesi e permesso d'uso; M03 prosegue con preprocessing e scene, M02 con importazione/ruoli. |
 | 2026-09-29 | M03 preprocessing audio | Job CPU con lock run/video, WAV mono 16 kHz in area di lavoro, stato e hash della run, ripresa e retry con backoff; distingue errori e assenza di audio. Schema `Scene` e admin sola lettura predisposti. Estratto audio reale dal WebM VP9/Opus breve; 36 test PostgreSQL, `ruff` e `mypy` passano. Vedi [decisione](../docs/decisions/2026-09-29-preprocessing-audio.md). | Attesa conferma dipendenze PySceneDetect/PyAV per completare scene e fotogrammi; M00 attende domande/attesi e permesso d'uso, M02 ruoli/token, M01 host LAN. |
+| 2026-09-29 | M01/M02/M03 avanzate | Confermate e installate PySceneDetect/PyAV; job CPU audio+scene con unione/divisione, JPEG e upsert. Clip AV1 di 20 s: 5 scene; video sintetico VFR e corrotto, sorgente cambiata, ripresa e job integrato verificati. Admin unico: import locale, licenza, benchmark, attivazione e pubblicazione con controlli sui permessi. Web su `0.0.0.0:8000`, Host LAN di prova accettato. 44 test PostgreSQL, `ruff` e `mypy` passano. Vedi [scene](../docs/decisions/2026-09-29-scene-pyav.md) e [admin/LAN](../docs/decisions/2026-09-29-admin-lan.md). | M00: completare domande/attesi e confermare uso del video. M03: elaborare il campione completo dopo conferma. M02: implementare HF con token dopo conferma della dipendenza, poi provare i modelli reali. |
+
+| 2026-09-29 | M01/M02/M03 verifica funzionale | Build web e worker CPU completate; 47 test PostgreSQL, `ruff`, formattazione e `mypy` passano. Solo il worker CPU contiene `huggingface_hub` e `fsspec`; il token è montato da `.secrets/hf_token` ed è vuoto in attesa del committente. Due nuovi parametri HF sono stati installati nel DB. Web e worker CPU sani; richiesta LAN `/health/` riuscita. Campione AV1/Opus completo: 310 scene e seconda esecuzione senza duplicati. Vedi [decisione HF](../docs/decisions/2026-09-29-importazione-hugging-face.md). `check --deploy` riporta quattro avvisi legati all'HTTP LAN senza TLS. | M04: integrare gli adattatori runtime e i test con fake. M00: attendere casi e risultati attesi. Per le prove reali HF servono token e modello scelto; benchmark hardware ancora pendente. |
 
 Per le prossime righe: aggiungere riferimenti a file, test o misure, domande rimaste aperte e primo passo della sessione successiva.

@@ -1,0 +1,9 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools-items %}
+  {% if request.user.is_superuser %}
+    <li><a href="{% url 'admin:core_modelrecord_import_local' %}">Importa modello locale</a></li>
+    <li><a href="{% url 'admin:core_modelrecord_import_huggingface' %}">Importa da Hugging Face</a></li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

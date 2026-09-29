@@ -36,14 +36,12 @@ elabora i job e risulta sano; anche PostgreSQL e web risultano sani. Da ambiente
 pulito Compose ha creato il database, applicato le migrazioni e completato un
 job senza GPU. I comandi sono documentati in `README.md` e `AGENTS.md`.
 
-**Pendenze:** il committente ha confermato percorsi locali (`demo/video`, `.work`,
-`./models`) e accesso LAN; il modello di `.env.example` li riporta. Manca ancora
-l'IP o nome host per `DJANGO_ALLOWED_HOSTS`, richiesto al committente. Per
-sicurezza l'istanza di prova corrente resta vincolata a localhost fino a quel
-dato. L'immagine vLLM non è stata avviata e il
+**Accesso LAN 2026-09-29:** il committente ha confermato percorsi locali (`demo/video`, `.work`, `./models`) e accesso tramite qualunque IP locale. Web è pubblicato su `0.0.0.0:8000`; `DJANGO_ALLOWED_HOSTS=*` accetta i nomi Host della LAN. Una richiesta di prova con Host `192.168.1.123:8000` ha ricevuto la risposta di `/health/`. Il firewall della workstation definisce quali reti raggiungono la porta.
+
+**Pendenze:** l'immagine vLLM non è stata avviata e il
 worker GPU contiene solo le dipendenze di base: runtime, adattatori e prove su
-più GPU appartengono a M04/M05. I fake non certificano l'hardware. M01 resta
-aperta finché le scelte d'installazione e la dipendenza da M00 sono risolte.
+più GPU appartengono a M04/M05. I fake non certificano l'hardware. I criteri
+funzionali di M01 sono soddisfatti; M00 resta da chiudere con i casi reali.
 
 ## Domande da fare qui
 

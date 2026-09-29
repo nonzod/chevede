@@ -1,0 +1,10 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+  <p>Il modello deve essere già presente in <code>./models</code>. Inserisci i metadati JSON; il worker di manutenzione verificherà i file e registrerà il modello inattivo.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <input type="submit" value="Accoda importazione">
+  </form>
+{% endblock %}

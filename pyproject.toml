@@ -8,6 +8,12 @@ dependencies = [
     "psycopg[binary]==3.3.6",
     "pydantic==2.13.5",
     "procrastinate[django]==3.10.0",
+    "scenedetect[pyav]==0.7.1",
+]
+
+[project.optional-dependencies]
+maintenance = [
+    "huggingface-hub==1.33.0",
 ]
 
 [dependency-groups]

@@ -1,0 +1,11 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+  <p>Il worker scarica una revisione fissata in <code>./models</code> e registra il modello inattivo. Il token deve essere nel file locale <code>.secrets/hf_token</code>.</p>
+  <p>Fornisci i campi <code>repo_id</code>, <code>requested_revision</code>, <code>folder</code>, <code>name</code>, <code>type</code>, <code>runtime</code>, <code>license_name</code> e, se necessari, <code>quantization</code>, <code>runtime_parameters</code>, <code>supported_languages</code>.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <input type="submit" value="Accoda importazione">
+  </form>
+{% endblock %}

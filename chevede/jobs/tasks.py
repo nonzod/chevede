@@ -43,6 +43,26 @@ def enqueue_local_model_import(payload: dict[str, object]) -> int:
     )
 
 
+@app.task(queue=MAINTENANCE_QUEUE)
+def import_huggingface_model(payload: dict[str, object]) -> int:
+    from chevede.core.hf_import import HuggingFaceModelImport
+    from chevede.core.hf_import import import_huggingface_model as do_import
+
+    request = HuggingFaceModelImport.model_validate(payload)
+    record = do_import(request)
+    assert record.pk is not None
+    return record.pk
+
+
+def enqueue_huggingface_model_import(payload: dict[str, object]) -> int:
+    from chevede.core.hf_import import HuggingFaceModelImport
+
+    request = HuggingFaceModelImport.model_validate(payload)
+    return import_huggingface_model.configure(lock=f"model-import:{request.folder}").defer(
+        payload=request.model_dump(mode="json")
+    )
+
+
 @app.task(queue=CPU_QUEUE)
 def scan_archives(archive_id: int) -> dict[str, object]:
     from chevede.core.inventory import scan_archive
@@ -93,5 +113,49 @@ def enqueue_preprocess_video_audio(run_id: int, video_id: int) -> int:
     if any(isinstance(value, bool) or value <= 0 for value in (run_id, video_id)):
         raise ValueError("Gli ID della run e del video devono essere positivi")
     return preprocess_video_audio.configure(lock=f"preprocess:{run_id}:{video_id}").defer(
+        run_id=run_id, video_id=video_id
+    )
+
+
+@app.task(queue=CPU_QUEUE)
+def preprocess_video(run_id: int, video_id: int) -> dict[str, object]:
+    from chevede.core.models import PipelineStep, SystemSetting
+    from chevede.core.preprocessing import RETRYABLE_PREPROCESS_ERRORS, preprocess_audio
+    from chevede.core.scene_preprocessing import RETRYABLE_SCENE_ERRORS, preprocess_scenes
+
+    audio = preprocess_audio(run_id, video_id)
+    scenes = preprocess_scenes(run_id, video_id)
+    result: dict[str, object] = {
+        "audio_step_id": audio.pk,
+        "audio_status": audio.status,
+        "scene_step_id": scenes.pk,
+        "scene_status": scenes.status,
+    }
+    retry_limit = SystemSetting.objects.get(key="retry_max_attempts").value
+    retryable = [
+        step
+        for step, codes in (
+            (audio, RETRYABLE_PREPROCESS_ERRORS),
+            (scenes, RETRYABLE_SCENE_ERRORS),
+        )
+        if step.status == PipelineStep.Status.FAILED
+        and step.error_code in codes
+        and step.attempts < retry_limit
+    ]
+    if retryable:
+        initial = SystemSetting.objects.get(key="retry_backoff_initial_seconds").value
+        maximum = SystemSetting.objects.get(key="retry_backoff_max_seconds").value
+        attempt = max(step.attempts for step in retryable)
+        delay = min(initial * 2 ** min(attempt - 1, maximum.bit_length()), maximum)
+        result["retry_job_id"] = preprocess_video.configure(
+            lock=f"preprocess:{run_id}:{video_id}", schedule_in={"seconds": delay}
+        ).defer(run_id=run_id, video_id=video_id)
+    return result
+
+
+def enqueue_preprocess_video(run_id: int, video_id: int) -> int:
+    if any(isinstance(value, bool) or value <= 0 for value in (run_id, video_id)):
+        raise ValueError("Gli ID della run e del video devono essere positivi")
+    return preprocess_video.configure(lock=f"preprocess:{run_id}:{video_id}").defer(
         run_id=run_id, video_id=video_id
     )

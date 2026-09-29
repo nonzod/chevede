@@ -10,8 +10,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
+ARG CHEVEDE_INSTALL_MAINTENANCE=0
 RUN pip install --no-cache-dir uv==0.9.26 \
-    && uv sync --frozen --no-install-project
+ && if [ "$CHEVEDE_INSTALL_MAINTENANCE" = "1" ]; then uv sync --frozen --no-install-project --extra maintenance; else uv sync --frozen --no-install-project; fi
 COPY . .
-RUN uv sync --frozen
+RUN if [ "$CHEVEDE_INSTALL_MAINTENANCE" = "1" ]; then uv sync --frozen --extra maintenance; else uv sync --frozen; fi
 ENV PATH="/app/.venv/bin:${PATH}"
