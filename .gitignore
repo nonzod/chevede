@@ -222,6 +222,7 @@ __marimo__/
 # Conservare gli schemi di valutazione, escludere i video e i casi reali.
 demo/*
 !demo/README.md
+!demo/valutazione-2026-09-30.md
 !demo/prompts/
 demo/prompts/*
 !demo/prompts/casi.md

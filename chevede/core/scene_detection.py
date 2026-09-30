@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import av
 import cv2
 import numpy as np
 from pydantic import BaseModel, Field, model_validator
@@ -23,6 +24,7 @@ class SceneFailure(Exception):
 
 
 class SceneSettings(BaseModel):
+    apply_display_rotation: bool = False
     adaptive_threshold: float = Field(ge=0)
     min_duration_seconds: float = Field(gt=0)
     max_duration_seconds: float = Field(gt=0)
@@ -72,7 +74,12 @@ def load_scene_settings(payload: dict[str, Any]) -> SceneSettings:
         raise SceneFailure("missing_scene_settings")
     try:
         return SceneSettings.model_validate(
-            {alias: saved[key]["value"] for key, alias in names.items()}
+            {
+                **{alias: saved[key]["value"] for key, alias in names.items()},
+                "apply_display_rotation": saved.get(
+                    "scene_apply_display_rotation", {"value": False}
+                )["value"],
+            }
         )
     except (KeyError, TypeError, PydanticValidationError) as error:
         raise SceneFailure("invalid_scene_settings") from error
@@ -138,6 +145,15 @@ def detect_scenes(
     source: Path, destination_dir: Path, settings: SceneSettings
 ) -> list[DetectedScene]:
     try:
+        rotation = 0
+        if settings.apply_display_rotation:
+            with av.open(str(source)) as container:
+                first_frame = next(container.decode(video=0), None)
+                if first_frame is None:
+                    raise SceneFailure("invalid_video")
+                rotation = first_frame.rotation
+            if rotation % 90:
+                raise SceneFailure("unsupported_display_rotation")
         video = open_video(source, backend="pyav")
         if video.BACKEND_NAME != "pyav":
             raise SceneFailure("pyav_unavailable")
@@ -166,6 +182,8 @@ def detect_scenes(
             frame = video.read()
             if not isinstance(frame, np.ndarray):
                 raise SceneFailure("frame_decode_failed")
+            if rotation:
+                frame = np.rot90(frame, k=rotation // 90)
             height, original_width = frame.shape[:2]
             target_width = min(width, original_width)
             target_height = max(1, round(height * target_width / original_width))

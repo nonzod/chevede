@@ -2,12 +2,12 @@
 
 ## Punto attuale
 
-- **Ultimo aggiornamento:** 2026-09-29.
-- **Fatto:** fondazioni e accesso LAN verificati; registro modelli, admin e importazione locale/Hugging Face sulla coda `maintenance` implementati. Inventario e preprocessing CPU completati: il campione AV1/Opus di circa 23 minuti ha prodotto 310 scene; la ripetizione non ha duplicato scene né ricalcolato i passi.
+- **Ultimo aggiornamento:** 2026-09-30.
+- **Fatto:** nove video censiti senza errori; sette nuove clip preprocessate (14 scene), film lungo in elaborazione nella run 2. Corretto l'orientamento dei JPEG con parametro versionato, verificato su video sintetici e su karate/cani nella run 3, anche ripetendo il job. Cinque casi ricevuti e adattati su delega del committente, aggiunto un caso di catalogo e definiti i criteri. Primo client vLLM con JSON Pydantic, immagini e riferimenti dalla run. Build riuscite; 67 test PostgreSQL, `ruff`, formattazione e `mypy` passano.
 - **Stato del prodotto:** fondazioni, inventario e preprocessing CPU funzionanti. Il download Hugging Face e la compatibilità dei modelli reali richiedono ancora prova con token e benchmark; pipeline GPU, ricerca e chat non sono implementate.
-- **Milestone in corso:** M00 (casi e risultati attesi in compilazione) e M04 (adattatori runtime). M01, M02 e M03 hanno soddisfatto i criteri funzionali; le prove reali dei singoli modelli restano pendenti e non sono dichiarate superate.
-- **Prossima azione:** verificare build, test e worker aggiornati; poi proseguire M04 con gli adattatori runtime. Quando il committente completa `demo/prompts/casi.md`, chiudere M00 e valutare la qualità delle scene sui casi reali.
-- **Verifiche pendenti:** importazione Hugging Face con token e modello scelto, benchmark hardware e casi attesi M00. Le verifiche funzionali con fake non certificano compatibilità o prestazioni dei modelli reali.
+- **Milestone in corso:** M00 (completare copertura audio) e M04 (client vLLM verificato con fake; altri runtime e controllore da implementare). M01, M02 e M03 hanno soddisfatto i criteri funzionali; le prove reali dei singoli modelli restano pendenti.
+- **Prossima azione:** controllare i passi della run 2 sul film lungo e aggiornare il worker all'immagine già costruita solo tra video; poi proseguire M04 con ASR/VAD offline, diarizzazione ed embedding. Per M00 annotare audio difficile/silenzi/musica/interviste e una domanda su parole pronunciate. Vedi [rapporto del campione](../demo/valutazione-2026-09-30.md).
+- **Verifiche pendenti:** scene del film lungo; qualità del campionamento (il mare nella barca può sfuggire al solo JPEG centrale); riconoscimento del canto come requisito aggiuntivo da progettare; importazione HF e benchmark con modelli scelti. Nessuna ricerca/chat o inferenza vLLM reale è dichiarata funzionante. Il worker originario conserva il codice precedente finché termina il film; la correzione dei due video ruotati è stata provata in un container separato.
 
 ## Fonti e perimetro
 
@@ -27,7 +27,7 @@ Stati ammessi: **da iniziare**, **in corso**, **bloccata**, **completata**. Una 
 | [M01](M01-fondazioni.md) | Applicazione, database e ambiente di sviluppo | M00 | completata (verifica funzionale) |
 | [M02](M02-configurazione-e-modelli.md) | Configurazioni, registro modelli e run tracciabili | M01 | completata (verifica funzionale; prove reali pendenti) |
 | [M03](M03-inventario-e-preprocessing.md) | Video censiti e preparati in sicurezza | M02 | completata (verifica funzionale) |
-| [M04](M04-adattatori-e-integrazione.md) | Adattatori e integrazione funzionale | M02 | da iniziare (prossima attività) |
+| [M04](M04-adattatori-e-integrazione.md) | Adattatori e integrazione funzionale | M02 | in corso (client vLLM con fake) |
 | [M05](M05-pipeline-gpu.md) | Lotti GPU affidabili e riprendibili | M03, M04 | da iniziare |
 | [M06](M06-ricerca-ibrida.md) | Ricerca verificabile con permessi | M05 | da iniziare |
 | [M07](M07-chat.md) | Chat persistente e modalità ridotta | M06 | da iniziare |
@@ -76,5 +76,7 @@ log e test accompagnano lo sviluppo fin da M01; M09 completa il collaudo operati
 | 2026-09-29 | M01/M02/M03 avanzate | Confermate e installate PySceneDetect/PyAV; job CPU audio+scene con unione/divisione, JPEG e upsert. Clip AV1 di 20 s: 5 scene; video sintetico VFR e corrotto, sorgente cambiata, ripresa e job integrato verificati. Admin unico: import locale, licenza, benchmark, attivazione e pubblicazione con controlli sui permessi. Web su `0.0.0.0:8000`, Host LAN di prova accettato. 44 test PostgreSQL, `ruff` e `mypy` passano. Vedi [scene](../docs/decisions/2026-09-29-scene-pyav.md) e [admin/LAN](../docs/decisions/2026-09-29-admin-lan.md). | M00: completare domande/attesi e confermare uso del video. M03: elaborare il campione completo dopo conferma. M02: implementare HF con token dopo conferma della dipendenza, poi provare i modelli reali. |
 
 | 2026-09-29 | M01/M02/M03 verifica funzionale | Build web e worker CPU completate; 47 test PostgreSQL, `ruff`, formattazione e `mypy` passano. Solo il worker CPU contiene `huggingface_hub` e `fsspec`; il token è montato da `.secrets/hf_token` ed è vuoto in attesa del committente. Due nuovi parametri HF sono stati installati nel DB. Web e worker CPU sani; richiesta LAN `/health/` riuscita. Campione AV1/Opus completo: 310 scene e seconda esecuzione senza duplicati. Vedi [decisione HF](../docs/decisions/2026-09-29-importazione-hugging-face.md). `check --deploy` riporta quattro avvisi legati all'HTTP LAN senza TLS. | M04: integrare gli adattatori runtime e i test con fake. M00: attendere casi e risultati attesi. Per le prove reali HF servono token e modello scelto; benchmark hardware ancora pendente. |
+
+| 2026-09-30 | M00/M03/M04 | Nove file censiti, 0 errori; run 2 sui nuovi MP4, sette clip completate e film lungo ancora in corso. Titoli degli attesi salvati nel catalogo. Rotazione JPEG corretta e versionata: run 3 su karate/cani ripetuta senza duplicati. Criteri adattati su delega; mare anche dalla barca, sonno/agitazione con ±2 minuti, canto audio come estensione da progettare. Primo client vLLM strutturato con immagini, snapshot e errori; nessuna nuova dipendenza. 67 test, `ruff`, formattazione e `mypy` passano. Vedi [campione](../demo/valutazione-2026-09-30.md), [orientamento](../docs/decisions/2026-09-30-orientamento-fotogrammi.md) e [client](../docs/decisions/2026-09-30-client-vllm.md). | Verificare fine run 2 e aggiornare worker tra video; proseguire ASR/VAD, diarizzazione, embedding e proxy vLLM. Annotare copertura audio M00; prove reali dei modelli ancora pendenti. |
 
 Per le prossime righe: aggiungere riferimenti a file, test o misure, domande rimaste aperte e primo passo della sessione successiva.

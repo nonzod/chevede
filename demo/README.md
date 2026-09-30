@@ -10,6 +10,12 @@ Non spostare i file originali durante una scansione. In esecuzione l'archivio
 viene montato in sola lettura; file temporanei e dati derivati vanno nell'area
 di lavoro configurata.
 
-Stato: due video WebM sono presenti e leggibili. Mancano le domande in
-`prompts/casi.md`, la conferma del permesso d'uso nella prova e i criteri di
-qualità e prestazione.
+Stato aggiornato al 2026-09-30: nove video presenti (un WebM e otto MP4),
+cinque casi forniti dal committente e un caso di catalogo aggiunto su sua
+delega. La richiesta di proseguire autorizza la prova locale del campione;
+video e fotogrammi non vengono aggiunti al repository.
+
+I criteri funzionali sono in [prompts/casi.md](prompts/casi.md). Inventario,
+run, orientamento dei fotogrammi e limiti osservati sono nel
+[rapporto di valutazione](valutazione-2026-09-30.md). Restano da completare
+la copertura dell'audio e una domanda su parole effettivamente pronunciate.

@@ -40,6 +40,24 @@ CATALOG: tuple[SettingDefinition, ...] = (
         "vllm_request_timeout_seconds", "integer", 120, "immediate", validation={"minimum": 1}
     ),
     SettingDefinition(
+        "vllm_api_base_url",
+        "string",
+        "http://vllm:8000/v1",
+        "immediate",
+        validation={"min_length": 1},
+    ),
+    SettingDefinition(
+        "vllm_generation_temperature",
+        "float",
+        0.0,
+        "next_batch",
+        True,
+        {"minimum": 0.0, "maximum": 2.0},
+    ),
+    SettingDefinition(
+        "vllm_generation_max_tokens", "integer", 1024, "next_batch", True, {"minimum": 1}
+    ),
+    SettingDefinition(
         "vllm_startup_timeout_seconds", "integer", 600, "next_batch", validation={"minimum": 1}
     ),
     SettingDefinition(
@@ -51,6 +69,7 @@ CATALOG: tuple[SettingDefinition, ...] = (
     SettingDefinition(
         "scene_adaptive_threshold", "float", 3.0, "next_batch", True, {"minimum": 0.0}
     ),
+    SettingDefinition("scene_apply_display_rotation", "boolean", True, "next_batch", True),
     SettingDefinition(
         "scene_min_duration_seconds", "float", 2.0, "next_batch", True, {"minimum": 0.01}
     ),

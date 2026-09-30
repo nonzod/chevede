@@ -6,9 +6,21 @@
 ## Attività
 
 - [ ] Concordare un campione con audio difficile, silenzi, musica, interviste, riprese lunghe e codec diversi.
-- [ ] Raccogliere domande reali e risultati attesi, distinguendo visivo, parlato e catalogo.
+- [x] Raccogliere domande reali e risultati attesi, distinguendo visivo, parlato e catalogo.
 - [x] Registrare la RTX 4070 Ti con 12 GB di VRAM come hardware iniziale; raccogliere spazio locale, mount e disponibilità dei modelli come dati di configurazione.
-- [ ] Concordare criteri funzionali per qualità e recupero degli errori; tenere gli obiettivi prestazionali legati alla singola installazione.
+- [x] Concordare criteri funzionali per qualità e recupero degli errori; tenere gli obiettivi prestazionali legati alla singola installazione.
+
+**Avanzamento 2026-09-30:** nove video censiti senza errori; cinque casi
+forniti dal committente e uno di catalogo aggiunto su sua delega. Criteri
+di pertinenza e successo definiti in `demo/prompts/casi.md`; mare valido
+anche dalla barca, caso 5 limitato ai segni visibili con ±2 minuti. Il caso
+3 richiede riconoscimento del canto nell'audio, capacità aggiuntiva ancora
+da progettare. Autorizzata la prova locale tramite la richiesta di proseguire.
+Restano da annotare la copertura di audio difficile, silenzi, musica e
+interviste e almeno un atteso su parole pronunciate. Responsabile: sviluppo
+per la revisione del campione, committente per eventuali esempi mancanti.
+Prossimo passo: completare questa copertura, senza bloccare M04. Vedi
+`demo/valutazione-2026-09-30.md` per run, scene e limiti osservati.
 
 **Avanzamento 2026-09-29:** `demo/video/` contiene due WebM, letti in sola
 lettura tramite `/archives`: uno AV1/Opus di circa 23 minuti e uno VP9/Opus

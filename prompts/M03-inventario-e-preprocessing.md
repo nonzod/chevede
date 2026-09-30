@@ -44,4 +44,15 @@ Quali metadati di catalogo esistono già? Come trattare i codec non decodificabi
 
 ## Completata quando
 
+**Verifica sul nuovo campione 2026-09-30:** sette nuove clip hanno prodotto
+14 scene nella run 2; audio della spiaggia correttamente saltato perché
+privo di traccia. Il film lungo è ancora in elaborazione. Il campione ha
+evidenziato JPEG ruotati: introdotto `scene_apply_display_rotation`,
+versionato e attivo dal prossimo lotto, con compatibilità degli snapshot
+precedenti. Run 3 sui due video ruotati completata e ripetuta senza
+duplicati. Tre prove sintetiche confrontano le rotazioni con ffmpeg.
+Il singolo JPEG della scena della barca può perdere il mare visibile a
+00:37: qualità del campionamento da migliorare prima di certificare il caso.
+Dettagli e stato del worker in `demo/valutazione-2026-09-30.md`.
+
 Scansionare ed elaborare due volte lo stesso campione non duplica dati. Sono verificati mount interrotto, file corrotto, video modificato e frame rate variabile. Le soglie sono configurabili.

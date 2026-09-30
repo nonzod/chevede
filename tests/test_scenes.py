@@ -2,6 +2,8 @@ import subprocess
 from itertools import pairwise
 from pathlib import Path
 
+import cv2
+import numpy as np
 import pytest
 
 from chevede.core.configuration_service import (
@@ -24,6 +26,7 @@ from chevede.core.scene_detection import (
     SceneSettings,
     SceneSpan,
     detect_scenes,
+    load_scene_settings,
     refine_scene_spans,
 )
 from chevede.core.scene_preprocessing import preprocess_scenes
@@ -67,6 +70,93 @@ def settings() -> SceneSettings:
         frame_width_px=768,
         jpeg_quality=85,
     )
+
+
+@pytest.mark.parametrize("rotation", [-90, 90, 180])
+def test_display_rotation_matches_ffmpeg(tmp_path: Path, rotation: int) -> None:
+    original = tmp_path / "original.mp4"
+    rotated = tmp_path / "rotated.mp4"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=duration=1:size=160x96:rate=10",
+            "-c:v",
+            "libx264",
+            str(original),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-v",
+            "error",
+            "-i",
+            str(original),
+            "-c",
+            "copy",
+            "-metadata:s:v:0",
+            f"rotate={rotation}",
+            str(rotated),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    expected = subprocess.run(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-v",
+            "error",
+            "-ss",
+            "0.5",
+            "-i",
+            str(rotated),
+            "-frames:v",
+            "1",
+            "-f",
+            "image2pipe",
+            "-c:v",
+            "png",
+            "pipe:1",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    reference = cv2.imdecode(np.frombuffer(expected.stdout, np.uint8), cv2.IMREAD_COLOR)
+    config = settings().model_copy(update={"apply_display_rotation": True})
+    scenes = detect_scenes(rotated, tmp_path / "oriented", config)
+    actual = cv2.imread(str(scenes[0].frame_path))
+    assert actual is not None and reference is not None
+    assert actual.shape == reference.shape
+    assert np.abs(actual.astype(float) - reference.astype(float)).mean() < 12
+    assert scenes[0].start_ms == 0
+    assert scenes[-1].end_ms == 1000
+    legacy = detect_scenes(rotated, tmp_path / "encoded", settings())
+    encoded = cv2.imread(str(legacy[0].frame_path))
+    assert encoded is not None
+    assert encoded.shape == (96, 160, 3)
+
+
+@pytest.mark.django_db
+def test_rotation_is_versioned_and_old_snapshots_keep_encoded_orientation() -> None:
+    seed_system_settings()
+    profile = HardwareProfile.objects.create(name="orientation-test")
+    payload = build_configuration_payload(profile, model_records={}, prompt_versions={})
+    current = get_configuration_snapshot(payload)
+    assert load_scene_settings(current.payload).apply_display_rotation is True
+    del payload.settings["scene_apply_display_rotation"]
+    legacy = get_configuration_snapshot(payload)
+    assert load_scene_settings(legacy.payload).apply_display_rotation is False
+    assert current.digest != legacy.digest
 
 
 def test_adjacent_similar_cuts_merge_and_long_shots_split() -> None:

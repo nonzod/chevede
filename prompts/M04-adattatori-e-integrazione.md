@@ -7,6 +7,8 @@
 ## Attività
 
 - [ ] Collegare gli adattatori minimi: faster-whisper con VAD, pyannote con voci anonime, embedding e client vLLM con JSON validato da Pydantic.
+  - [x] Client HTTP vLLM per testo e JPEG, schema Pydantic e validazione strict, classificazione degli errori, modello/prompt/parametri dalla run.
+  - [ ] Collegare ASR, diarizzazione ed embedding; generare gli argomenti di avvio vLLM dal registro.
 - [ ] Verificare con fake contratti, output validati, errori e sequenza delle fasi, inclusi unload, cache CUDA e controllo VRAM; usare il proxy ristretto per il controllo vLLM.
 - [ ] Verificare segmenti, turni anonimi e descrizioni visive senza attribuire identità o luoghi non verificati.
 - [ ] Preparare prove reali riproducibili per modelli selezionati dal registro e profili configurabili, partendo dalla macchina disponibile.
@@ -14,6 +16,18 @@
 - [ ] Provare un primo backup/ripristino di database e fotogrammi; registrare le decisioni in `docs/decisions/`.
 
 ## Domande da fare qui
+
+**Avanzamento 2026-09-30:** `chevede/adapters/vllm.py` e
+`chevede/core/vllm_client.py` implementano il primo client senza nuove
+dipendenze. Il limite token e la temperatura sono versionati; il timeout
+viene riletto a ogni richiesta. Test con trasporto finto coprono JSON
+invalido, schema errato, troncamento, HTTP e timeout, immagini e snapshot.
+Suite complessiva: 67 test passati su PostgreSQL; `ruff`, formattazione e
+`mypy` passano. Nessuna inferenza reale né benchmark dichiarati superati.
+Server vLLM/proxy, ciclo GPU, altri runtime e backup/ripristino restano
+pendenti. Prossimo passo: adattatore faster-whisper con VAD e caricamento
+offline, quindi diarizzazione ed embedding; le dipendenze nuove vanno
+sottoposte al committente prima dell'installazione.
 
 Quali modelli configuriamo per le prime prove? Confermiamo modello e dimensione degli embedding prima delle colonne definitive? La scelta vale per la configurazione iniziale e conserva il percorso di migrazione previsto. Runtime aggiuntivi richiedono approvazione delle dipendenze.
 

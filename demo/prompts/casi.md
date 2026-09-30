@@ -1,5 +1,27 @@
 # Casi reali di valutazione
 
+## Criteri adottati il 2026-09-30
+
+Il committente ha autorizzato ad adattare questi esempi di alto livello.
+I minuti dei casi 1–4 sono riferimenti approssimativi: un risultato è
+pertinente se l'evento richiesto è visibile o udibile nell'intervallo
+restituito. Si annotano separatamente inizio/fine della scena e scarto
+rispetto al riferimento, senza imporre una tolleranza numerica non tarata.
+Il caso 5 conserva la tolleranza concordata di ±2 minuti.
+
+Per ogni caso si registrano risultati attesi recuperati, risultati attesi
+persi e falsi positivi. Un caso è superato quando recupera tutti gli attesi
+e non include le esclusioni esplicite; senza pipeline di ricerca o senza
+la capacità richiesta resta **non eseguito**, mai superato per analogia.
+Titolo, file e percorso devono corrispondere al catalogo; ogni risultato
+deve indicare la fonte e le evidenze. I casi visivi non provano la qualità
+della trascrizione e un fotogramma statico non basta a dimostrare un'azione.
+
+La verifica dei permessi, della ripresa senza duplicati e degli errori
+transitori resta affidata anche ai test automatici con fake. Nessun
+obiettivo prestazionale vincola l'implementazione: le misure appartengono
+alla configurazione hardware provata.
+
 Compilare una sezione per ogni domanda. Distinguere la fonte richiesta:
 `visivo`, `parlato` o `catalogo`.
 
@@ -19,7 +41,7 @@ Se non ci sono difficoltà particolari, puoi lasciare il campo vuoto.
 
 - Domanda: Dove posso trovare scene con il mare?
 - Fonte: visivo
-- Vincoli da rispettare: Una scena girata in spiaggia dove si vede il mare
+- Vincoli da rispettare: Mare visibile, anche dalla barca; non è necessaria una spiaggia (confermato il 2026-09-30).
 - Risultati attesi (titolo, file, percorso, minuto): 
     - "Video al mare" file: demo/video/spiaggia_slow.mp4 dal minuto 0:00
     - "Gita in barca" file: demo/video/capitano_canta.mp4 dal minuto 00:37
@@ -45,10 +67,10 @@ Se non ci sono difficoltà particolari, puoi lasciare il campo vuoto.
 
 - Domanda: Una persona che canta
 - Fonte: parlato
-- Vincoli da rispettare: Un o una cantante
+- Vincoli da rispettare: Riconoscere il canto dall'audio, non soltanto parole trascritte (confermato il 2026-09-30).
 - Risultati attesi (titolo, file, percorso, minuto): 
     - "Gita in barca" file: demo/video/capitano_canta.mp4 00:49
-- Risultati da escludere e motivo:
+- Risultati da escludere e motivo: Solo musica o canzoni riprodotte da radio/televisione.
 - Tolleranza sul minuto:
 - Note su audio o immagini difficili: solo musiche o scena con radio o televisione che trasmette canzoni
 
@@ -66,11 +88,21 @@ Se non ci sono difficoltà particolari, puoi lasciare il campo vuoto.
 
 ## Caso 5
 
-- Domanda: Una persona che sogna, un incubo è turbato
+- Domanda: Una persona che dorme e appare agitata
 - Fonte: visivo
-- Vincoli da rispettare:
+- Vincoli da rispettare: Descrivere solo i segni visibili; non attribuire sogni o incubi.
 - Risultati attesi (titolo, file, percorso, minuto): 
     - "Star Wars - Attack of the clones" file: demo/video/Star.Wars.Attack.of.the.Clones.ITA.ENG.AC3.BDRip.1080p.X265_ZMachine.mp4 58:58
 - Risultati da escludere e motivo:
-- Tolleranza sul minuto: 2
+- Tolleranza sul minuto: ±2 minuti (confermato il 2026-09-30)
 - Note su audio o immagini difficili: persona che dorme immobile
+
+## Caso 6 — catalogo
+
+- Domanda: Quale video ha titolo «Karate»?
+- Fonte: catalogo
+- Vincoli da rispettare: Corrispondenza del titolo nel DB, senza inferenza visiva.
+- Risultati attesi: «Karate», file `karate.mp4`, percorso archivio `/archives/karate.mp4`.
+- Risultati da escludere e motivo: Gli altri titoli del campione.
+- Tolleranza sul minuto: Non applicabile; domanda sul video intero.
+- Origine: Caso aggiunto dallo sviluppo su delega del committente.
