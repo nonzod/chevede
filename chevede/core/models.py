@@ -1,19 +1,24 @@
 """Configurazione persistente condivisa dai processi CHEVEDE."""
 
 import hashlib
+import uuid
 from pathlib import PurePosixPath
 from typing import ClassVar
 
 from django.conf import settings
 from django.contrib.auth.models import Group
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVector, SearchVectorField
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.db.transaction import atomic
+from pgvector.django import HnswIndex, VectorField
 from pydantic import ValidationError as PydanticValidationError
 
 from chevede.core.configuration import ConfigurationPayload, configuration_digest
+from chevede.core.embedding_schema import EMBEDDING_DIMENSION
 from chevede.core.model_registry import MODEL_RUNTIMES, validate_runtime_parameters
 from chevede.core.setting_schema import validate_setting_value
 
@@ -851,11 +856,28 @@ class Scene(models.Model):
     end_ms = models.PositiveBigIntegerField("fine (ms)")
     representative_frame = models.CharField("fotogramma rappresentativo", max_length=2048)
     config_hash = models.CharField("hash configurazione", max_length=64, editable=False)
+    description = models.TextField("descrizione", blank=True)
+    structured_description = models.JSONField("descrizione strutturata", default=dict, blank=True)
+    embedding = VectorField(dimensions=EMBEDDING_DIMENSION, null=True, blank=True)
+    embedding_model = models.ForeignKey(
+        ModelRecord, on_delete=models.PROTECT, null=True, blank=True, related_name="embedded_scenes"
+    )
+    search_document = models.GeneratedField(
+        expression=SearchVector("description", config="public.chevede_italian"),
+        output_field=SearchVectorField(),
+        db_persist=True,
+    )
 
     class Meta:
         verbose_name = "scena"
         verbose_name_plural = "scene"
         ordering: ClassVar[list[str]] = ["position"]
+        indexes: ClassVar[list[models.Index]] = [
+            GinIndex(fields=["search_document"], name="scene_search_gin"),
+            HnswIndex(
+                fields=["embedding"], name="scene_embedding_hnsw", opclasses=["vector_cosine_ops"]
+            ),
+        ]
         constraints: ClassVar[list[models.BaseConstraint]] = [
             models.UniqueConstraint(
                 fields=["run", "video", "position"], name="unique_scene_position"
@@ -886,6 +908,175 @@ class Scene(models.Model):
 
     def __str__(self) -> str:
         return f"{self.video}: {self.start_ms}–{self.end_ms} ms"
+
+
+class TranscriptChunk(models.Model):
+    run = models.ForeignKey(AnalysisRun, on_delete=models.PROTECT, related_name="transcript_chunks")
+    video = models.ForeignKey(Video, on_delete=models.PROTECT, related_name="transcript_chunks")
+    position = models.PositiveIntegerField("posizione")
+    start_ms = models.PositiveBigIntegerField("inizio (ms)")
+    end_ms = models.PositiveBigIntegerField("fine (ms)")
+    text = models.TextField("testo")
+    speakers = models.JSONField("voci", default=list, blank=True)
+    config_hash = models.CharField("hash configurazione", max_length=64, editable=False)
+    embedding = VectorField(dimensions=EMBEDDING_DIMENSION, null=True, blank=True)
+    embedding_model = models.ForeignKey(
+        ModelRecord, on_delete=models.PROTECT, null=True, blank=True, related_name="embedded_chunks"
+    )
+    search_document = models.GeneratedField(
+        expression=SearchVector("text", config="public.chevede_italian"),
+        output_field=SearchVectorField(),
+        db_persist=True,
+    )
+
+    class Meta:
+        verbose_name = "blocco di trascrizione"
+        verbose_name_plural = "blocchi di trascrizione"
+        ordering: ClassVar[list[str]] = ["position"]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["run", "video", "position"], name="unique_transcript_chunk"
+            ),
+            models.CheckConstraint(
+                condition=Q(end_ms__gt=models.F("start_ms")), name="chunk_positive_duration"
+            ),
+        ]
+        indexes: ClassVar[list[models.Index]] = [
+            GinIndex(fields=["search_document"], name="chunk_search_gin"),
+            HnswIndex(
+                fields=["embedding"], name="chunk_embedding_hnsw", opclasses=["vector_cosine_ops"]
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        if not RunVideo.objects.filter(run_id=self.run_id, video_id=self.video_id).exists():
+            raise ValidationError("Il video non appartiene alla run")
+        if self.config_hash != self.run.configuration.digest:
+            raise ValidationError("L'hash del blocco non corrisponde alla run")
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        if not self.config_hash:
+            self.config_hash = self.run.configuration.digest
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+
+class TranscriptSegment(models.Model):
+    run = models.ForeignKey(
+        AnalysisRun, on_delete=models.PROTECT, related_name="transcript_segments"
+    )
+    video = models.ForeignKey(Video, on_delete=models.PROTECT, related_name="transcript_segments")
+    chunk = models.ForeignKey(
+        TranscriptChunk, on_delete=models.CASCADE, related_name="segments", null=True, blank=True
+    )
+    position = models.PositiveIntegerField("posizione")
+    start_ms = models.PositiveBigIntegerField("inizio (ms)")
+    end_ms = models.PositiveBigIntegerField("fine (ms)")
+    text = models.TextField("testo")
+    speaker = models.CharField("voce", max_length=80, blank=True)
+    confidence = models.FloatField("confidenza")
+    config_hash = models.CharField("hash configurazione", max_length=64, editable=False)
+
+    class Meta:
+        verbose_name = "segmento di trascrizione"
+        verbose_name_plural = "segmenti di trascrizione"
+        ordering: ClassVar[list[str]] = ["position"]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["run", "video", "position"], name="unique_transcript_segment"
+            ),
+            models.CheckConstraint(
+                condition=Q(end_ms__gt=models.F("start_ms")), name="segment_positive_duration"
+            ),
+            models.CheckConstraint(
+                condition=Q(confidence__gte=0, confidence__lte=1), name="segment_confidence_range"
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        from chevede.core.transcript_processing import SpeakerSegment
+
+        try:
+            SpeakerSegment(
+                start_ms=self.start_ms,
+                end_ms=self.end_ms,
+                text=self.text,
+                speaker=self.speaker,
+                confidence=self.confidence,
+            )
+        except PydanticValidationError as error:
+            raise ValidationError(str(error)) from error
+        if not RunVideo.objects.filter(run_id=self.run_id, video_id=self.video_id).exists():
+            raise ValidationError("Il video non appartiene alla run")
+        if self.config_hash != self.run.configuration.digest:
+            raise ValidationError("L'hash del segmento non corrisponde alla run")
+        if self.chunk_id is not None and (
+            self.chunk.run_id != self.run_id
+            or self.chunk.video_id != self.video_id
+            or self.start_ms < self.chunk.start_ms
+            or self.end_ms > self.chunk.end_ms
+        ):
+            raise ValidationError("Il segmento non appartiene al blocco indicato")
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        if not self.config_hash:
+            self.config_hash = self.run.configuration.digest
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+
+class Conversation(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="conversations"
+    )
+    title = models.CharField("titolo", max_length=200, blank=True)
+    created_at = models.DateTimeField("creata il", auto_now_add=True)
+    updated_at = models.DateTimeField("aggiornata il", auto_now=True)
+
+    class Meta:
+        verbose_name = "conversazione"
+        verbose_name_plural = "conversazioni"
+        ordering: ClassVar[list[str]] = ["-updated_at"]
+
+
+class ChatTurn(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "In corso"
+        COMPLETE = "complete", "Completato"
+        FAILED = "failed", "Errore"
+
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="turns")
+    request_id = models.UUIDField("richiesta", default=uuid.uuid4)
+    question = models.TextField("domanda")
+    status = models.CharField(
+        "stato", max_length=16, choices=Status.choices, default=Status.PENDING
+    )
+    run = models.ForeignKey(
+        AnalysisRun, on_delete=models.PROTECT, null=True, blank=True, related_name="chat_turns"
+    )
+    config_hash = models.CharField("hash configurazione", max_length=64, blank=True, editable=False)
+    plan = models.JSONField("piano", default=dict, blank=True)
+    settings_snapshot = models.JSONField("configurazione della richiesta", default=dict, blank=True)
+    results = models.JSONField("risultati", default=list, blank=True)
+    widenings = models.JSONField("allargamenti", default=list, blank=True)
+    reduced_mode = models.BooleanField("modalità ridotta", default=False)
+    latency_ms = models.PositiveBigIntegerField("latenza (ms)", null=True, blank=True)
+    error_message = models.TextField("errore", blank=True)
+    created_at = models.DateTimeField("creato il", auto_now_add=True)
+    finished_at = models.DateTimeField("terminato il", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "domanda in chat"
+        verbose_name_plural = "domande in chat"
+        ordering: ClassVar[list[str]] = ["created_at", "pk"]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["conversation", "request_id"], name="unique_chat_request"
+            ),
+        ]
 
 
 class Correction(models.Model):

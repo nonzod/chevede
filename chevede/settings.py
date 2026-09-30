@@ -7,6 +7,13 @@ from pydantic import BaseModel, Field, ValidationError
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# LangGraph e pyannote portano client di telemetria transitivi: il progetto
+# resta locale e non abilita tracing LLM o esportazione di metriche esterne.
+os.environ["LANGSMITH_TRACING"] = "false"
+os.environ["LANGCHAIN_TRACING_V2"] = "false"
+os.environ["PYANNOTE_METRICS_ENABLED"] = "0"
+os.environ["OTEL_SDK_DISABLED"] = "true"
+
 
 class BootstrapSettings(BaseModel):
     secret_key: str = Field(min_length=32)
@@ -96,6 +103,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 LANGUAGE_CODE = "it"
+LOGIN_REDIRECT_URL = "chat"
 TIME_ZONE = "Europe/Rome"
 USE_TZ = True
 STATIC_URL = "static/"

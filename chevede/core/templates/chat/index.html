@@ -1,0 +1,11 @@
+{% extends "chat/base.html" %}
+{% block content %}
+<h1>Ricerca nell’archivio video</h1>
+<p>Descrivi una scena o ciò che viene detto. Le risposte indicano file, percorso e minuto.</p>
+<form method="post">{% csrf_token %}<button>Nuova conversazione</button></form>
+<h2>Le tue conversazioni</h2>
+{% for conversation in conversations %}
+<article><a href="{% url 'conversation' conversation.pk %}">{{ conversation.title|default:"Nuova conversazione" }}</a>
+<p class="muted">{{ conversation.updated_at|date:"d/m/Y H:i" }}</p></article>
+{% empty %}<p>Non hai ancora avviato una conversazione.</p>{% endfor %}
+{% endblock %}

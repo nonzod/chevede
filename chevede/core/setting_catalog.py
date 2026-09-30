@@ -106,10 +106,51 @@ CATALOG: tuple[SettingDefinition, ...] = (
         "preprocess_ffmpeg_timeout_seconds", "integer", 3600, "immediate", validation={"minimum": 1}
     ),
     SettingDefinition("asr_language", "string", "auto", "next_batch", True, {"min_length": 2}),
+    SettingDefinition("asr_cpu_threads", "integer", 4, "worker_restart", validation={"minimum": 1}),
+    SettingDefinition(
+        "asr_runtime_workers", "integer", 1, "worker_restart", validation={"minimum": 1}
+    ),
+    SettingDefinition(
+        "embedding_batch_size", "integer", 32, "next_batch", validation={"minimum": 1}
+    ),
+    SettingDefinition(
+        "web_embedding_cache_models", "integer", 1, "worker_restart", validation={"minimum": 1}
+    ),
+    SettingDefinition(
+        "chat_question_max_chars", "integer", 4096, "immediate", validation={"minimum": 1}
+    ),
+    SettingDefinition(
+        "transcript_chunk_target_seconds", "float", 30.0, "next_batch", True, {"minimum": 0.01}
+    ),
+    SettingDefinition(
+        "transcript_chunk_max_seconds", "float", 60.0, "next_batch", True, {"minimum": 0.01}
+    ),
     SettingDefinition("asr_vad_enabled", "boolean", True, "next_batch", True, {"choices": [True]}),
     SettingDefinition(
         "chat_results_per_response", "integer", 10, "immediate", validation={"minimum": 1}
     ),
+    SettingDefinition(
+        "search_candidates_per_constraint", "integer", 100, "immediate", validation={"minimum": 1}
+    ),
+    SettingDefinition("search_rrf_k", "integer", 60, "immediate", validation={"minimum": 1}),
+    SettingDefinition(
+        "search_max_cosine_distance",
+        "float",
+        0.8,
+        "immediate",
+        validation={"minimum": 0.0, "maximum": 2.0},
+    ),
+    SettingDefinition(
+        "search_hnsw_ef_search", "integer", 100, "immediate", validation={"minimum": 1}
+    ),
+    SettingDefinition(
+        "search_hnsw_max_scan_tuples", "integer", 20000, "immediate", validation={"minimum": 1}
+    ),
+    SettingDefinition(
+        "search_uncertain_score", "float", 0.02, "immediate", validation={"minimum": 0.0}
+    ),
+    SettingDefinition("chat_max_constraints", "integer", 8, "immediate", validation={"minimum": 2}),
+    SettingDefinition("chat_max_results", "integer", 100, "immediate", validation={"minimum": 1}),
     SettingDefinition(
         "chat_widening_attempts", "integer", 2, "immediate", validation={"minimum": 0}
     ),

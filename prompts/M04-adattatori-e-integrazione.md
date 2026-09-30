@@ -8,7 +8,8 @@
 
 - [ ] Collegare gli adattatori minimi: faster-whisper con VAD, pyannote con voci anonime, embedding e client vLLM con JSON validato da Pydantic.
   - [x] Client HTTP vLLM per testo e JPEG, schema Pydantic e validazione strict, classificazione degli errori, modello/prompt/parametri dalla run.
-  - [ ] Collegare ASR, diarizzazione ed embedding; generare gli argomenti di avvio vLLM dal registro.
+  - [x] Adattatori ASR/VAD, diarizzazione anonima ed embedding, loader offline dal registro, controlli di dimensione e test con fake.
+  - [ ] Collegare gli adattatori al controllore e generare gli argomenti di avvio vLLM dal registro.
 - [ ] Verificare con fake contratti, output validati, errori e sequenza delle fasi, inclusi unload, cache CUDA e controllo VRAM; usare il proxy ristretto per il controllo vLLM.
 - [ ] Verificare segmenti, turni anonimi e descrizioni visive senza attribuire identità o luoghi non verificati.
 - [ ] Preparare prove reali riproducibili per modelli selezionati dal registro e profili configurabili, partendo dalla macchina disponibile.
@@ -16,6 +17,14 @@
 - [ ] Provare un primo backup/ripristino di database e fotogrammi; registrare le decisioni in `docs/decisions/`.
 
 ## Domande da fare qui
+
+**Aggiornamento successivo 2026-09-30:** dipendenze autorizzate dal committente
+e fissate nel lock. Web con embedding CPU, extra GPU separato. Loader e
+adattatori verificati con fake; import reale CPU riuscito. Suite complessiva
+107 test, `ruff`/formattazione/`mypy` superati. Colonne embedding 1024 e modello
+amministrabile, BGE-M3 scelto come base da misurare, non ancora attivato.
+Restano ciclo GPU/unload/cache/VRAM, proxy/argomenti vLLM e backup/ripristino.
+Vedi [decisione aggiornata](../docs/decisions/2026-09-30-ricerca-chat-runtime.md).
 
 **Avanzamento 2026-09-30:** `chevede/adapters/vllm.py` e
 `chevede/core/vllm_client.py` implementano il primo client senza nuove

@@ -37,11 +37,33 @@ services:
 
   migrate:
     <<: *app
-    command: python manage.py migrate --noinput
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_system_settings && python manage.py setup_chat_checkpoints"]
     restart: "no"
 
   web:
     <<: *app
+    build:
+      context: .
+      args:
+        CHEVEDE_INSTALL_WEB_EMBEDDING: "1"
+    volumes:
+      - type: bind
+        source: ${CHEVEDE_WORK_HOST_PATH:?Impostare CHEVEDE_WORK_HOST_PATH}
+        target: /work
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${CHEVEDE_ARCHIVE_HOST_PATH:?Impostare CHEVEDE_ARCHIVE_HOST_PATH}
+        target: /archives
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${CHEVEDE_MODELS_HOST_PATH:?Impostare CHEVEDE_MODELS_HOST_PATH}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
     command: python manage.py runserver_json --noreload --skip-checks 0.0.0.0:8000
     depends_on:
       migrate:

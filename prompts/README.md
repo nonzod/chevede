@@ -3,11 +3,11 @@
 ## Punto attuale
 
 - **Ultimo aggiornamento:** 2026-09-30.
-- **Fatto:** nove video censiti senza errori; sette nuove clip preprocessate (14 scene), film lungo in elaborazione nella run 2. Corretto l'orientamento dei JPEG con parametro versionato, verificato su video sintetici e su karate/cani nella run 3, anche ripetendo il job. Cinque casi ricevuti e adattati su delega del committente, aggiunto un caso di catalogo e definiti i criteri. Primo client vLLM con JSON Pydantic, immagini e riferimenti dalla run. Build riuscite; 67 test PostgreSQL, `ruff`, formattazione e `mypy` passano.
-- **Stato del prodotto:** fondazioni, inventario e preprocessing CPU funzionanti. Il download Hugging Face e la compatibilità dei modelli reali richiedono ancora prova con token e benchmark; pipeline GPU, ricerca e chat non sono implementate.
-- **Milestone in corso:** M00 (completare copertura audio) e M04 (client vLLM verificato con fake; altri runtime e controllore da implementare). M01, M02 e M03 hanno soddisfatto i criteri funzionali; le prove reali dei singoli modelli restano pendenti.
-- **Prossima azione:** controllare i passi della run 2 sul film lungo e aggiornare il worker all'immagine già costruita solo tra video; poi proseguire M04 con ASR/VAD offline, diarizzazione ed embedding. Per M00 annotare audio difficile/silenzi/musica/interviste e una domanda su parole pronunciate. Vedi [rapporto del campione](../demo/valutazione-2026-09-30.md).
-- **Verifiche pendenti:** scene del film lungo; qualità del campionamento (il mare nella barca può sfuggire al solo JPEG centrale); riconoscimento del canto come requisito aggiuntivo da progettare; importazione HF e benchmark con modelli scelti. Nessuna ricerca/chat o inferenza vLLM reale è dichiarata funzionante. Il worker originario conserva il codice precedente finché termina il film; la correzione dei due video ruotati è stata provata in un container separato.
+- **Fatto:** preprocessing del film lungo terminato (1468 scene nella run 2), worker aggiornato tra video. Adattatori offline ASR/VAD, diarizzazione ed embedding; blocchi di trascrizione; colonne vettoriali 1024, HNSW/FTS e RRF SQL; grafo chat, checkpoint PostgreSQL e UI con permessi sulla cronologia. 107 test passati; `ruff`, formattazione e `mypy` passano. Runtime embedding CPU importato nell'immagine web.
+- **Stato del prodotto:** fondazioni e preprocessing CPU funzionanti; ricerca e chat verificate con dati di test e client finti. M05 non popola ancora gli indici: non è disponibile una ricerca semantica sui video reali. Nessun modello reale è attivato.
+- **Milestone in corso:** M00 e M04; componenti indipendenti M06/M07 anticipati per implementare ricerca e chat come richiesto. M01–M03 hanno soddisfatto i criteri funzionali. M04/M06/M07 non sono completate.
+- **Prossima azione:** completare M04 con ciclo di vita GPU, argomenti vLLM e proxy ristretto, poi M05 con persistenza ASR/scene/embedding e ripresa dei lotti. Collegare controllo dimensioni all'attivazione e job di ricalcolo. Vedi [decisione runtime/ricerca/chat](../docs/decisions/2026-09-30-ricerca-chat-runtime.md).
+- **Verifiche pendenti:** immagine GPU aggiornata, modelli reali e benchmark, ricalcolo embedding, backup/ripristino, ricerca end-to-end sul campione. Per M00 restano copertura audio e parole pronunciate; campionamento mare dalla barca e riconoscimento canto richiedono valutazione. Non vi sono blocchi allo sviluppo con fake.
 
 ## Fonti e perimetro
 
@@ -27,10 +27,10 @@ Stati ammessi: **da iniziare**, **in corso**, **bloccata**, **completata**. Una 
 | [M01](M01-fondazioni.md) | Applicazione, database e ambiente di sviluppo | M00 | completata (verifica funzionale) |
 | [M02](M02-configurazione-e-modelli.md) | Configurazioni, registro modelli e run tracciabili | M01 | completata (verifica funzionale; prove reali pendenti) |
 | [M03](M03-inventario-e-preprocessing.md) | Video censiti e preparati in sicurezza | M02 | completata (verifica funzionale) |
-| [M04](M04-adattatori-e-integrazione.md) | Adattatori e integrazione funzionale | M02 | in corso (client vLLM con fake) |
+| [M04](M04-adattatori-e-integrazione.md) | Adattatori e integrazione funzionale | M02 | in corso (runtime offline con fake) |
 | [M05](M05-pipeline-gpu.md) | Lotti GPU affidabili e riprendibili | M03, M04 | da iniziare |
-| [M06](M06-ricerca-ibrida.md) | Ricerca verificabile con permessi | M05 | da iniziare |
-| [M07](M07-chat.md) | Chat persistente e modalità ridotta | M06 | da iniziare |
+| [M06](M06-ricerca-ibrida.md) | Ricerca verificabile con permessi | M05 | in corso (SQL verificato; integrazione M05 pendente) |
+| [M07](M07-chat.md) | Chat persistente e modalità ridotta | M06 | in corso (grafo, checkpoint e UI verificati) |
 | [M08](M08-gestione-operativa.md) | Admin completo e convivenza chat/ingestione | M07 | da iniziare |
 | [M09](M09-collaudo-e-rilascio.md) | Installazione recuperabile e collaudata | M08 | da iniziare |
 
@@ -59,6 +59,7 @@ log e test accompagnano lo sviluppo fin da M01; M09 completa il collaudo operati
 
 | Data | Milestone | Fatto e verifiche | Ripresa |
 |---|---|---|---|
+| 2026-09-30 | M04/M06/M07 — stato corrente | Runtime offline, vettori 1024, ricerca RRF SQL con permessi, grafo LangGraph, checkpoint Postgres e UI chat. 107 test superati, inclusi ripresa, raffinamenti, lock concorrente e revoca permessi; `ruff`, formattazione e `mypy` superati. Import embedding CPU verificato. Migrazioni e checkpoint installati; health check e login HTTP riusciti. | Ciclo GPU/proxy vLLM, poi pipeline M05 e ricalcolo embedding. Modelli reali e ricerca sui video del campione ancora da verificare. |
 | 2026-09-29 | Pianificazione | PDF letto; verificato repository iniziale; creata roadmap. Nessuna implementazione eseguita. | Iniziare M00. |
 | 2026-09-29 | Revisione roadmap | Recepita l'indicazione del committente: sviluppo indipendente dall'hardware; M04 diventa integrazione funzionale, senza approvazione del proseguimento basata sui benchmark. RTX 4070 Ti 12 GB registrata come hardware iniziale. | Iniziare M00 dai requisiti funzionali. |
 | 2026-09-29 | M00/M01 parziali | PDF confermato; predisposto `demo/`. Base Django/Compose/PostgreSQL avviata, migrazioni ed estensioni verificate, job CPU riuscito; 2 test e `ruff`/`mypy` passano. | Attendere video e domande reali per M00; proseguire M01 con immagini GPU/vLLM, lock e test dei worker. |

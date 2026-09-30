@@ -9,12 +9,48 @@ dependencies = [
     "pydantic==2.13.5",
     "procrastinate[django]==3.10.0",
     "scenedetect[pyav]==0.7.1",
+    "pgvector==0.5.0",
+    "langgraph==1.2.12",
+    "langgraph-checkpoint-postgres==3.1.2",
 ]
 
 [project.optional-dependencies]
 maintenance = [
     "huggingface-hub==1.33.0",
 ]
+web-embedding = [
+    "sentence-transformers==6.1.0",
+    "torch==2.11.0",
+]
+gpu = [
+    "faster-whisper==1.2.1",
+    "pyannote.audio==4.0.7",
+    "sentence-transformers==6.1.0",
+    "torch==2.11.0",
+    "torchaudio==2.11.0",
+    "torchcodec==0.16.0",
+]
+
+[tool.uv]
+conflicts = [[{ extra = "web-embedding" }, { extra = "gpu" }]]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", extra = "web-embedding" },
+    { index = "pytorch-cu128", extra = "gpu" },
+]
+torchaudio = [{ index = "pytorch-cu128", extra = "gpu" }]
+torchcodec = [{ index = "pytorch-cpu", extra = "gpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
 
 [dependency-groups]
 dev = [

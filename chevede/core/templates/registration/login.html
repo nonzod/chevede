@@ -1,0 +1,4 @@
+{% extends "chat/base.html" %}
+{% block content %}<h1>Accedi a CHEVEDE</h1>
+<form method="post">{% csrf_token %}{{ form.as_p }}
+<input type="hidden" name="next" value="{{ next }}"><button>Accedi</button></form>{% endblock %}

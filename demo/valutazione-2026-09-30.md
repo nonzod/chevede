@@ -77,8 +77,9 @@ estratti con ffmpeg sono temporanei; gli originali sono rimasti invariati.
 
 ## Ripresa
 
-Controllare i passi della run 2 e completare la revisione delle scene intorno
-a 58:58. Aggiornare il worker solo tra un video e l'altro. La correzione è
-già nell'immagine costruita e verificata; il worker originario continua il
-film con lo snapshot precedente. Proseguire M04 con gli adattatori runtime;
-nessun modello reale è ancora registrato o validato sul profilo hardware.
+Il preprocessing del film nella run 2 è terminato: audio e scene completi,
+1468 scene. Il worker è stato aggiornato dopo la conclusione del video.
+Resta la revisione delle scene intorno a 58:58. Adattatori, ricerca e chat
+sono verificati con fake e dati di test; proseguire M04 con controllore GPU
+e M05 con popolamento automatico degli indici. Nessun modello reale è ancora
+registrato o validato sul profilo hardware.

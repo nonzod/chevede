@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CHEVEDE · Ricerca video{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 58rem; margin: 2rem auto; padding: 0 1rem; color: #172536; background: #f5f7fa; }
+    nav { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:2rem; }
+    nav form { margin-left:auto; } a { color:#075a98; }
+    article, section { background:white; border:1px solid #d6dee8; border-radius:.5rem; padding:1rem; margin:1rem 0; }
+    textarea, input:not([type=hidden]) { box-sizing:border-box; width:100%; padding:.6rem; }
+    button { padding:.55rem 1rem; cursor:pointer; } label { display:block; margin-bottom:.5rem; }
+    dt { font-weight:600; } dd { margin:0 0 .5rem; overflow-wrap:anywhere; }
+    .notice { border-left:4px solid #ad6800; padding:.6rem; background:#fff4dd; }
+    .errorlist { color:#9b2020; } .muted { color:#49596c; } blockquote { margin:.5rem 0; padding-left:1rem; border-left:3px solid #a9bbcf; }
+  </style>
+</head>
+<body>
+  <nav aria-label="Navigazione"><a href="{% url 'chat' %}"><strong>CHEVEDE</strong></a>
+    {% if user.is_authenticated %}<a href="{% url 'chat' %}">Conversazioni</a>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Esci</button></form>{% endif %}
+  </nav>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

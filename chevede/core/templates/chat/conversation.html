@@ -1,0 +1,38 @@
+{% extends "chat/base.html" %}
+{% block content %}
+<h1>{{ conversation.title|default:"Nuova conversazione" }}</h1>
+{% for item in turns %}
+<section aria-label="Domanda e risultati">
+  <h2>{{ item.turn.question }}</h2>
+  {% if item.turn.status == "failed" %}<p class="notice">{{ item.turn.error_message }}</p>
+  {% elif item.turn.status == "pending" %}<p class="notice">Richiesta da completare. Puoi riprenderla dal modulo in fondo.</p>
+  {% else %}
+    {% if item.turn.reduced_mode %}<p class="notice">Modalità ridotta: ricerca diretta, senza motivazioni generate.</p>{% endif %}
+    {% for widening in item.turn.widenings %}<p class="notice">{{ widening }}</p>{% endfor %}
+    {% for result in item.results %}
+    <article>
+      <h3>{{ result.title|default:result.filename }}</h3>
+      <dl><dt>Archivio</dt><dd>{{ result.archive }}</dd>
+        <dt>File</dt><dd>{{ result.filename }}</dd>
+        <dt>Percorso</dt><dd>{{ result.path }}</dd>
+        <dt>Minuto</dt><dd>{{ result.interval }}</dd></dl>
+      <p>Punteggio: {{ result.score|floatformat:4 }}{% if result.uncertain %} · Corrispondenza incerta{% endif %}</p>
+      {% if result.rationale %}<p>Evidenza selezionata: «{{ result.rationale.citazione }}»</p>{% endif %}
+      <details><summary>Estratti e vincoli</summary>
+      {% for evidence in result.evidence %}
+        <p>Vincolo {{ evidence.constraint_index|add:1 }} · {{ evidence.source }} · {{ evidence.minute }} · punteggio {{ evidence.score|floatformat:4 }}</p>
+        <blockquote>{{ evidence.text }}</blockquote>
+      {% endfor %}</details>
+    </article>
+    {% empty %}
+      {% if item.hidden %}<p>I risultati non sono più disponibili con i permessi o la run attuali.</p>
+      {% else %}<p>Nessuna corrispondenza trovata.</p>{% endif %}
+    {% endfor %}
+  {% endif %}
+</section>
+{% endfor %}
+<section>
+  <h2>{% if pending %}Riprendi la richiesta{% else %}Cerca o precisa la domanda{% endif %}</h2>
+  <form method="post">{% csrf_token %}{{ form.as_p }}<button>{% if pending %}Riprendi{% else %}Cerca{% endif %}</button></form>
+</section>
+{% endblock %}

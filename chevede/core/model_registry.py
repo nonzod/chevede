@@ -25,6 +25,8 @@ class VllmParameters(RuntimeParameters):
 
 class SentenceTransformersParameters(RuntimeParameters):
     normalize_embeddings: bool = True
+    query_prompt: str = ""
+    document_prompt: str = ""
 
 
 RUNTIME_SCHEMAS: dict[str, type[RuntimeParameters]] = {
