@@ -6,6 +6,10 @@
 
 ## Attività
 
+**Routing autorizzato 2026-10-01:** sotto-code `gpu:<n>` e lock omonimi;
+worker vincolato a un solo indice fisico, configurazioni discordanti rifiutate.
+Dieci test dedicati; suite completa 140 test passati. `run_batch` resta pendente.
+
 **Ulteriore avanzamento 2026-10-01:** commit atomici ASR, diarizzazione/blocchi,
 descrizioni per scena ed embedding; operazioni audio/embedding collegate agli
 adattatori già caricati. Test dal salvataggio fino alla ricerca pubblicata,

@@ -41,4 +41,5 @@ per l'inferenza, database e indici reali per la persistenza e la ricerca.
 retry e recupero dei worker. Per il routing multi-GPU è stata chiesta una
 precisazione ad AGENTS.md: sotto-code `gpu:<n>` con lock omonimo, per evitare
 che un worker consumi un lotto destinato a una GPU diversa. La scelta è
-ancora aperta e non è stata applicata. Nessuna nuova dipendenza o migrazione.
+stata successivamente autorizzata: vedi [sotto-code GPU](2026-10-01-sottocode-gpu.md).
+Nessuna nuova dipendenza o migrazione.

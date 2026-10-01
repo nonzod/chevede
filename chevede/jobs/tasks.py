@@ -1,4 +1,5 @@
 from chevede.jobs import CPU_QUEUE, GPU_QUEUE, MAINTENANCE_QUEUE, app
+from chevede.jobs.routing import gpu_queue_name
 
 
 @app.task(queue=CPU_QUEUE)
@@ -33,7 +34,7 @@ def probe_gpu_job(gpu_index: int, marker: str) -> str:
 def enqueue_gpu_probe(gpu_index: int, marker: str) -> int:
     if isinstance(gpu_index, bool) or gpu_index < 0:
         raise ValueError("L'indice GPU deve essere un intero non negativo")
-    return probe_gpu_job.configure(lock=f"gpu:{gpu_index}").defer(
+    return probe_gpu_job.configure(queue=gpu_queue_name(gpu_index), lock=f"gpu:{gpu_index}").defer(
         gpu_index=gpu_index, marker=marker
     )
 

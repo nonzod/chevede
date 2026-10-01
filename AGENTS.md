@@ -23,7 +23,7 @@ Nuove dipendenze solo con un vantaggio misurabile, e solo dopo aver chiesto.
 | `postgres` | tutto lo stato |
 | `web` | admin, chat, API; embedding delle domande su CPU |
 | `worker-cpu` | coda `cpu`: inventario, estrazione audio, scene, fotogrammi |
-| `worker-gpu` | un worker per GPU (`CUDA_VISIBLE_DEVICES`, lock `gpu:<n>`): controllore di fase |
+| `worker-gpu` | un worker per GPU (`CUDA_VISIBLE_DEVICES`, sotto-coda e lock `gpu:<n>`): controllore di fase |
 | `vllm` | avviato e fermato dal controllore; una o due istanze secondo la modalità chat |
 
 vLLM ha un'immagine sua, per non mescolare PyTorch/CUDA con pyannote.
@@ -47,7 +47,7 @@ Il controllore usa l'API Docker **solo tramite un proxy** che permette start, st
 
 ## Pipeline per video
 `inventario (CPU)` → `preprocessing (CPU)` → **lotto GPU** (dimensione in ore di video, da parametro): `audio (ASR → diarizzazione → blocchi di ricerca)` → `embedding trascrizioni` → `visiva (vLLM, scene)` → `embedding descrizioni` → `indicizzato`.
-Job: `scan_archives`, `preprocess_video`, `build_batch` sulla coda `cpu`; `run_batch` (lock per GPU, riprende dal punto raggiunto) sulla coda `gpu`; `retry_stalled_jobs` periodico sulla coda `maintenance`.
+Job: `scan_archives`, `preprocess_video`, `build_batch` sulla coda `cpu`; `run_batch` sulle sotto-code `gpu:<n>` con lock omonimo (riprende dal punto raggiunto); `retry_stalled_jobs` periodico sulla coda `maintenance`. Precisazione multi-GPU autorizzata dal committente il 2026-10-01: la famiglia logica `gpu` viene suddivisa per GPU fisica, per instradare ogni lotto al worker corretto.
 
 ## Adattatori (un'interfaccia per tipo, un adattatore per runtime)
 ```python
