@@ -39,6 +39,48 @@ def enqueue_gpu_probe(gpu_index: int, marker: str) -> int:
     )
 
 
+@app.task(queue=GPU_QUEUE)
+def run_batch(batch_id: int, gpu_index: int) -> dict[str, object]:
+    import os
+
+    from chevede.core.batch_execution import execute_batch
+    from chevede.core.batch_runtime import ManagedBatchRuntime
+    from chevede.core.models import AnalysisBatch
+
+    batch = AnalysisBatch.objects.select_related("run__configuration").get(pk=batch_id)
+    if batch.status in {AnalysisBatch.Status.COMPLETE, AnalysisBatch.Status.WITH_ERRORS}:
+        return {"batch_id": batch_id, "status": batch.status}
+    if os.environ.get("CUDA_VISIBLE_DEVICES", "").strip() != str(gpu_index):
+        raise ValueError("Il job non corrisponde alla GPU isolata del worker")
+    runtime = ManagedBatchRuntime(batch, gpu_index)
+    result = execute_batch(batch_id, gpu_index, runtime)
+    response: dict[str, object] = {"batch_id": batch_id, "status": result.status}
+    if result.next_retry_at is not None:
+        response["retry_job_id"] = run_batch.configure(
+            queue=gpu_queue_name(gpu_index),
+            lock=f"gpu:{gpu_index}",
+            schedule_at=result.next_retry_at,
+        ).defer(batch_id=batch_id, gpu_index=gpu_index)
+    return response
+
+
+def enqueue_run_batch(batch_id: int, gpu_index: int) -> int:
+    from django.db import transaction
+
+    from chevede.core.models import AnalysisBatch
+
+    queue = gpu_queue_name(gpu_index)
+    with transaction.atomic():
+        batch = AnalysisBatch.objects.select_for_update().get(pk=batch_id)
+        if batch.gpu_index is not None and batch.gpu_index != gpu_index:
+            raise ValueError("Il lotto è già assegnato a un'altra GPU")
+        batch.gpu_index = gpu_index
+        batch.save()
+        return run_batch.configure(queue=queue, lock=queue).defer(
+            batch_id=batch_id, gpu_index=gpu_index
+        )
+
+
 @app.task(queue=MAINTENANCE_QUEUE)
 def import_local_model(payload: dict[str, object]) -> int:
     from chevede.core.model_import import LocalModelImport, register_local_model

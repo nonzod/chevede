@@ -21,6 +21,28 @@ class SettingDefinition:
 
 CATALOG: tuple[SettingDefinition, ...] = (
     SettingDefinition(
+        "docker_proxy_base_url",
+        "string",
+        "http://docker-proxy:2375",
+        "immediate",
+        validation={"min_length": 1},
+    ),
+    SettingDefinition("docker_proxy_allowed_container_ids", "list", [], "immediate"),
+    SettingDefinition(
+        "docker_proxy_request_timeout_seconds",
+        "integer",
+        60,
+        "immediate",
+        validation={"minimum": 1},
+    ),
+    SettingDefinition(
+        "docker_proxy_stop_timeout_seconds", "integer", 10, "immediate", validation={"minimum": 0}
+    ),
+    SettingDefinition("vllm_gpu_bindings", "object", {}, "next_batch"),
+    SettingDefinition(
+        "vllm_startup_poll_seconds", "float", 1.0, "next_batch", validation={"minimum": 0.01}
+    ),
+    SettingDefinition(
         "gpu_memory_reserve_mib", "integer", 512, "next_batch", validation={"minimum": 0}
     ),
     SettingDefinition(

@@ -6,7 +6,11 @@ from chevede.core.models import AnalysisRun, ModelRecord, PromptVersion, SystemS
 
 
 def client_for_run(
-    run: AnalysisRun, role: str, *, transport: JsonTransport = post_json
+    run: AnalysisRun,
+    role: str,
+    *,
+    transport: JsonTransport = post_json,
+    base_url: str | None = None,
 ) -> VllmClient:
     payload = ConfigurationPayload.model_validate(run.configuration.payload)
     selected = payload.models[role]
@@ -29,7 +33,7 @@ def client_for_run(
         max_tokens=payload.settings["vllm_generation_max_tokens"].value,
     )
     return VllmClient(
-        base_url=SystemSetting.objects.get(key="vllm_api_base_url").value,
+        base_url=base_url or SystemSetting.objects.get(key="vllm_api_base_url").value,
         model=record.local_path,
         system_prompt=template.template,
         generation=generation,

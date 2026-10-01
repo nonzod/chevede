@@ -6,16 +6,23 @@
 
 ## Attività
 
+**Stato corrente 2026-10-01:** adattatori collegati a `run_batch`, argomenti
+vLLM dal registro e controllo tramite proxy ristretto. Test della sequenza
+locale/vLLM, pulizia dopo errori e memoria insufficiente; suite 167 test passati.
+Le note successive documentano gli incrementi precedenti. Istruzioni per la
+[prova reale](../docs/decisions/2026-10-01-esecuzione-lotti-e-proxy.md);
+nessun modello o profilo reale certificato in questo incremento.
+
 **2026-10-01:** controllore dei runtime locali implementato, con misura VRAM,
 scaricamento/cache, rimappatura CUDA e stop solo tra unità. Factory collegata
 ai modelli della run e alle misure del profilo. Proxy vLLM e integrazione con
 `run_batch` ancora pendenti; nessuna nuova prova hardware dichiarata.
 
-- [ ] Collegare gli adattatori minimi: faster-whisper con VAD, pyannote con voci anonime, embedding e client vLLM con JSON validato da Pydantic.
+- [x] Collegare gli adattatori minimi: faster-whisper con VAD, pyannote con voci anonime, embedding e client vLLM con JSON validato da Pydantic.
   - [x] Client HTTP vLLM per testo e JPEG, schema Pydantic e validazione strict, classificazione degli errori, modello/prompt/parametri dalla run.
   - [x] Adattatori ASR/VAD, diarizzazione anonima ed embedding, loader offline dal registro, controlli di dimensione e test con fake.
-  - [ ] Collegare gli adattatori al controllore e generare gli argomenti di avvio vLLM dal registro.
-- [ ] Verificare con fake contratti, output validati, errori e sequenza delle fasi, inclusi unload, cache CUDA e controllo VRAM; usare il proxy ristretto per il controllo vLLM.
+- [x] Collegare gli adattatori al controllore e generare gli argomenti di avvio vLLM dal registro.
+- [x] Verificare con fake contratti, output validati, errori e sequenza delle fasi, inclusi unload, cache CUDA e controllo VRAM; usare il proxy ristretto per il controllo vLLM.
 - [ ] Verificare segmenti, turni anonimi e descrizioni visive senza attribuire identità o luoghi non verificati.
 - [ ] Preparare prove reali riproducibili per modelli selezionati dal registro e profili configurabili, partendo dalla macchina disponibile.
 - [ ] Raccogliere, quando si eseguono prove reali, tempi, VRAM e qualità come dati del profilo; registrare incompatibilità o memoria insufficiente senza ridurre il supporto previsto per altri hardware.

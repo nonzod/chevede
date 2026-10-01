@@ -1,4 +1,6 @@
 .git
+.codex
+.agents
 .env
 .venv
 __pycache__

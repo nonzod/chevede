@@ -103,8 +103,8 @@ class SystemSetting(models.Model):
 
     key = models.SlugField("chiave", max_length=120, unique=True)
     value_type = models.CharField("tipo", max_length=12, choices=ValueType.choices)
-    default_value = models.JSONField("valore predefinito")
-    value = models.JSONField("valore attuale")
+    default_value = models.JSONField("valore predefinito", blank=True)
+    value = models.JSONField("valore attuale", blank=True)
     validation = models.JSONField("regole di validazione", default=dict, blank=True)
     effect = models.CharField("effetto", max_length=16, choices=Effect.choices)
     affects_results = models.BooleanField("influenza i risultati", default=False)
@@ -697,6 +697,8 @@ class AnalysisBatch(models.Model):
         COMPLETE = "complete", "Completato"
         WITH_ERRORS = "with_errors", "Completato con errori"
         FAILED = "failed", "Errore"
+        PAUSED = "paused", "Sospeso"
+        STOPPED = "stopped", "Fermato"
 
     run = models.ForeignKey(
         AnalysisRun, on_delete=models.PROTECT, related_name="batches", verbose_name="run"
@@ -705,6 +707,9 @@ class AnalysisBatch(models.Model):
         "stato", max_length=16, choices=Status.choices, default=Status.PENDING
     )
     gpu_index = models.PositiveIntegerField("indice GPU", null=True, blank=True)
+    pause_requested = models.BooleanField("sospensione richiesta", default=False)
+    stop_requested = models.BooleanField("stop richiesto", default=False)
+    next_retry_at = models.DateTimeField("prossimo tentativo", null=True, blank=True)
     duration_ms = models.PositiveBigIntegerField("durata video totale (ms)", null=True, blank=True)
     config_hash = models.CharField("hash configurazione", max_length=64, editable=False)
     created_at = models.DateTimeField("creato il", auto_now_add=True)
@@ -811,6 +816,8 @@ class PipelineStep(models.Model):
         "stato", max_length=16, choices=Status.choices, default=Status.PENDING
     )
     attempts = models.PositiveIntegerField("tentativi", default=0)
+    retryable = models.BooleanField("errore transitorio", default=False)
+    next_retry_at = models.DateTimeField("prossimo tentativo", null=True, blank=True)
     error_code = models.CharField("codice errore", max_length=80, blank=True)
     error_message = models.TextField("errore", blank=True)
     config_hash = models.CharField("hash configurazione", max_length=64, editable=False)

@@ -90,6 +90,8 @@ def _finish(step: PipelineStep) -> PipelineStep:
     step.finished_at = timezone.now()
     step.attempts = max(step.attempts, 1)
     step.error_code = step.error_message = ""
+    step.retryable = False
+    step.next_retry_at = None
     step.save()
     return step
 

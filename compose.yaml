@@ -122,6 +122,27 @@ services:
       timeout: 10s
       retries: 3
 
+  docker-proxy:
+    profiles: ["gpu"]
+    build: .
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      CHEVEDE_WORK_DIR: /work
+      HF_HUB_OFFLINE: "1"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: python -m chevede.docker_proxy
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:2375/health/')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
   worker-gpu:
     profiles: ["gpu"]
     gpus: all

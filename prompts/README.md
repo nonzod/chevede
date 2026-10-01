@@ -3,11 +3,11 @@
 ## Punto attuale
 
 - **Ultimo aggiornamento:** 2026-10-01.
-- **Implementato:** preprocessing del campione, runtime offline, controllore locale GPU, builder dei lotti per durata, persistenza atomica delle analisi, ricerca ibrida e chat persistente con UI. Le operazioni ASR/diarizzazione/embedding usano gli adattatori già caricati e saltano le unità completate.
-- **Verificato:** 140 test superati con PostgreSQL reale e inferenza fake; `ruff`, formattazione e `mypy` superati. Test dalla trascrizione alla ricerca pubblicata, rollback, ripresa, permessi e checkpoint. I fake non certificano qualità o prestazioni dei modelli.
-- **Stato del prodotto:** manca il controllore completo `run_batch` che colleghi le fasi e alimenti automaticamente gli indici. La ricerca sui video reali non è ancora operativa; nessun modello reale è attivato. Le immagini operative sono ferme all'incremento ricerca/chat del 30 settembre; il nuovo codice è provato con mount nei container di test.
+- **Implementato:** preprocessing, runtime offline, builder dei lotti e `run_batch` con fasi complete, proxy vLLM ristretto, persistenza atomica, retry delle unità, stop/sospensione, ricerca ibrida e chat persistente. Gli indici sono alimentati dalle unità completate; la pubblicazione della run resta esplicita.
+- **Verificato:** 167 test superati con PostgreSQL e inferenza fake; `ruff`, formattazione, `mypy` e controllo migrazioni superati. Coperti anche ciclo locale/vLLM, memoria insufficiente, restrizioni del proxy, errori parziali e ripresa. I fake non certificano qualità o prestazioni dei modelli.
+- **Stato del prodotto:** immagini web/worker CPU ricostruite e migrazione `0016` applicata, con sette nuove impostazioni inizializzate. La ricerca sui video reali non è ancora operativa: nessun modello reale è attivato. Avvio automatico dei lotti, recupero dei worker bloccati e `coresident` restano incompleti.
 - **Milestone in corso:** M00, M04, M05, M06 e M07. M01–M03 hanno soddisfatto i criteri funzionali. Nessuna nuova milestone dichiarata completata.
-- **Prossima azione:** implementare proxy/argomenti vLLM e `run_batch`, con assegnazione GPU, sequenza delle fasi, retry e recupero. Sotto-code `gpu:<n>` autorizzate e routing del worker implementato; AGENTS.md aggiornato. Vedi [decisione](../docs/decisions/2026-10-01-sottocode-gpu.md).
+- **Prossima azione:** recupero periodico dei worker bloccati e degli errori del controllore, poi assegnazione/avvio automatico dei lotti e azioni admin. Restano `coresident`, coordinamento chat e pulizia dei temporanei. Vedi [esecuzione, preparazione delle prove e limiti](../docs/decisions/2026-10-01-esecuzione-lotti-e-proxy.md).
 - **Verifiche pendenti:** immagine GPU, modelli reali e benchmark, ricalcolo embedding, backup/ripristino e ricerca sul campione. Per M00 restano copertura audio e parole pronunciate; il riconoscimento del canto richiede una componente specifica.
 - **Riferimenti:** [runtime/ricerca/chat](../docs/decisions/2026-09-30-ricerca-chat-runtime.md), [controllore e lotti](../docs/decisions/2026-10-01-controllore-locale-e-lotti.md), [persistenza analisi](../docs/decisions/2026-10-01-persistenza-analisi.md).
 
@@ -30,7 +30,7 @@ Stati ammessi: **da iniziare**, **in corso**, **bloccata**, **completata**. Una 
 | [M02](M02-configurazione-e-modelli.md) | Configurazioni, registro modelli e run tracciabili | M01 | completata (verifica funzionale; prove reali pendenti) |
 | [M03](M03-inventario-e-preprocessing.md) | Video censiti e preparati in sicurezza | M02 | completata (verifica funzionale) |
 | [M04](M04-adattatori-e-integrazione.md) | Adattatori e integrazione funzionale | M02 | in corso (runtime offline con fake) |
-| [M05](M05-pipeline-gpu.md) | Lotti GPU affidabili e riprendibili | M03, M04 | in corso (builder CPU; run_batch pendente) |
+| [M05](M05-pipeline-gpu.md) | Lotti GPU affidabili e riprendibili | M03, M04 | in corso (run_batch e proxy verificati; recupero automatico pendente) |
 | [M06](M06-ricerca-ibrida.md) | Ricerca verificabile con permessi | M05 | in corso (SQL verificato; integrazione M05 pendente) |
 | [M07](M07-chat.md) | Chat persistente e modalità ridotta | M06 | in corso (grafo, checkpoint e UI verificati) |
 | [M08](M08-gestione-operativa.md) | Admin completo e convivenza chat/ingestione | M07 | da iniziare |
@@ -61,6 +61,7 @@ log e test accompagnano lo sviluppo fin da M01; M09 completa il collaudo operati
 
 | Data | Milestone | Fatto e verifiche | Ripresa |
 |---|---|---|---|
+| 2026-10-01 | M04/M05 esecuzione lotti | `run_batch`, controllo vLLM tramite proxy, fasi e persistenza collegate, retry/stop/sospensione; 167 test e controlli statici superati. Immagini web/CPU aggiornate, migrazione 0016 e nuovi parametri applicati. | Recupero dei worker bloccati/errori del controllore; avvio automatico dei lotti e azioni admin. Prove reali dei modelli e coresident ancora pendenti. |
 | 2026-10-01 | M05 routing multi-GPU | Sotto-code gpu per indice fisico autorizzate; worker e produttore del job di prova aggiornati. 140 test passati, controlli statici superati. | Proxy vLLM e run_batch con il routing approvato. Immagini operative ancora da ricostruire. |
 | 2026-10-01 | M05 persistenza | Commit atomici delle analisi e operazioni ASR/diarizzazione/embedding riprendibili. 130 test superati, compresa la ricerca dei testi prodotti; controlli statici superati. | Proxy vLLM e run_batch; routing multi-GPU in attesa di precisazione. Nessuna inferenza reale dichiarata. |
 | 2026-10-01 | M04/M05 | Controllore dei runtime locali e builder CPU per durata; 124 test passati, controlli statici superati. Nessuna nuova dipendenza né inferenza reale. | Collegare proxy vLLM e run_batch: assegnazione GPU, persistenza e ripresa delle fasi. |

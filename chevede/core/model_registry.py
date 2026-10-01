@@ -19,6 +19,7 @@ class PyannoteParameters(RuntimeParameters):
 
 
 class VllmParameters(RuntimeParameters):
+    gpu_memory_utilization: float | None = Field(default=None, gt=0, le=1, allow_inf_nan=False)
     max_model_len: int | None = Field(default=None, gt=0)
     max_num_seqs: int | None = Field(default=None, gt=0)
 
