@@ -6,6 +6,12 @@
 
 ## Attività
 
+**Ulteriore avanzamento 2026-10-01:** commit atomici ASR, diarizzazione/blocchi,
+descrizioni per scena ed embedding; operazioni audio/embedding collegate agli
+adattatori già caricati. Test dal salvataggio fino alla ricerca pubblicata,
+rollback e ripresa senza ripetere l'inferenza. Ancora da collegare a `run_batch`.
+Vedi [persistenza analisi](../docs/decisions/2026-10-01-persistenza-analisi.md).
+
 **2026-10-01:** `build_next_batch` e job CPU `build_batch` implementati e
 verificati su PostgreSQL: lotti per durata, idempotenza, video lunghi interi,
 preprocessing obbligatorio e zero GPU. Controllore locale testato con fake.

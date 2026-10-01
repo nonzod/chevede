@@ -3,12 +3,13 @@
 ## Punto attuale
 
 - **Ultimo aggiornamento:** 2026-10-01.
-- **Nuovo incremento:** controllore locale GPU con unload/cache/misura VRAM e stop tra unità; factory dal registro; builder CPU per durata e senza duplicati. 124 test passati con fake e PostgreSQL; `ruff`, formattazione e `mypy` passano. Immagini operative non aggiornate per questo incremento. Vedi [decisione](../docs/decisions/2026-10-01-controllore-locale-e-lotti.md).
-- **Fatto:** preprocessing del film lungo terminato (1468 scene nella run 2), worker aggiornato tra video. Adattatori offline ASR/VAD, diarizzazione ed embedding; blocchi di trascrizione; colonne vettoriali 1024, HNSW/FTS e RRF SQL; grafo chat, checkpoint PostgreSQL e UI con permessi sulla cronologia. 107 test passati; `ruff`, formattazione e `mypy` passano. Runtime embedding CPU importato nell'immagine web.
-- **Stato del prodotto:** fondazioni e preprocessing CPU funzionanti; ricerca e chat verificate con dati di test e client finti. M05 non popola ancora gli indici: non è disponibile una ricerca semantica sui video reali. Nessun modello reale è attivato.
-- **Milestone in corso:** M00 e M04; componenti indipendenti M06/M07 anticipati per implementare ricerca e chat come richiesto. M01–M03 hanno soddisfatto i criteri funzionali. M04/M06/M07 non sono completate.
-- **Prossima azione:** completare M04 con ciclo di vita GPU, argomenti vLLM e proxy ristretto, poi M05 con persistenza ASR/scene/embedding e ripresa dei lotti. Collegare controllo dimensioni all'attivazione e job di ricalcolo. Vedi [decisione runtime/ricerca/chat](../docs/decisions/2026-09-30-ricerca-chat-runtime.md).
-- **Verifiche pendenti:** immagine GPU aggiornata, modelli reali e benchmark, ricalcolo embedding, backup/ripristino, ricerca end-to-end sul campione. Per M00 restano copertura audio e parole pronunciate; campionamento mare dalla barca e riconoscimento canto richiedono valutazione. Non vi sono blocchi allo sviluppo con fake.
+- **Implementato:** preprocessing del campione, runtime offline, controllore locale GPU, builder dei lotti per durata, persistenza atomica delle analisi, ricerca ibrida e chat persistente con UI. Le operazioni ASR/diarizzazione/embedding usano gli adattatori già caricati e saltano le unità completate.
+- **Verificato:** 130 test superati con PostgreSQL reale e inferenza fake; `ruff`, formattazione e `mypy` superati. Test dalla trascrizione alla ricerca pubblicata, rollback, ripresa, permessi e checkpoint. I fake non certificano qualità o prestazioni dei modelli.
+- **Stato del prodotto:** manca il controllore completo `run_batch` che colleghi le fasi e alimenti automaticamente gli indici. La ricerca sui video reali non è ancora operativa; nessun modello reale è attivato. Le immagini operative sono ferme all'incremento ricerca/chat del 30 settembre; il nuovo codice è provato con mount nei container di test.
+- **Milestone in corso:** M00, M04, M05, M06 e M07. M01–M03 hanno soddisfatto i criteri funzionali. Nessuna nuova milestone dichiarata completata.
+- **Prossima azione:** implementare proxy/argomenti vLLM e `run_batch`, con assegnazione GPU, sequenza delle fasi, retry e recupero. La precisazione sulle sotto-code `gpu:<n>` è stata chiesta al committente e resta aperta; il routing non è stato modificato.
+- **Verifiche pendenti:** immagine GPU, modelli reali e benchmark, ricalcolo embedding, backup/ripristino e ricerca sul campione. Per M00 restano copertura audio e parole pronunciate; il riconoscimento del canto richiede una componente specifica.
+- **Riferimenti:** [runtime/ricerca/chat](../docs/decisions/2026-09-30-ricerca-chat-runtime.md), [controllore e lotti](../docs/decisions/2026-10-01-controllore-locale-e-lotti.md), [persistenza analisi](../docs/decisions/2026-10-01-persistenza-analisi.md).
 
 ## Fonti e perimetro
 
@@ -60,6 +61,7 @@ log e test accompagnano lo sviluppo fin da M01; M09 completa il collaudo operati
 
 | Data | Milestone | Fatto e verifiche | Ripresa |
 |---|---|---|---|
+| 2026-10-01 | M05 persistenza | Commit atomici delle analisi e operazioni ASR/diarizzazione/embedding riprendibili. 130 test superati, compresa la ricerca dei testi prodotti; controlli statici superati. | Proxy vLLM e run_batch; routing multi-GPU in attesa di precisazione. Nessuna inferenza reale dichiarata. |
 | 2026-10-01 | M04/M05 | Controllore dei runtime locali e builder CPU per durata; 124 test passati, controlli statici superati. Nessuna nuova dipendenza né inferenza reale. | Collegare proxy vLLM e run_batch: assegnazione GPU, persistenza e ripresa delle fasi. |
 | 2026-09-30 | M04/M06/M07 — stato corrente | Runtime offline, vettori 1024, ricerca RRF SQL con permessi, grafo LangGraph, checkpoint Postgres e UI chat. 107 test superati, inclusi ripresa, raffinamenti, lock concorrente e revoca permessi; `ruff`, formattazione e `mypy` superati. Import embedding CPU verificato. Migrazioni e checkpoint installati; health check e login HTTP riusciti. | Ciclo GPU/proxy vLLM, poi pipeline M05 e ricalcolo embedding. Modelli reali e ricerca sui video del campione ancora da verificare. |
 | 2026-09-29 | Pianificazione | PDF letto; verificato repository iniziale; creata roadmap. Nessuna implementazione eseguita. | Iniziare M00. |
