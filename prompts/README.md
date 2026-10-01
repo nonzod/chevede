@@ -2,7 +2,8 @@
 
 ## Punto attuale
 
-- **Ultimo aggiornamento:** 2026-09-30.
+- **Ultimo aggiornamento:** 2026-10-01.
+- **Nuovo incremento:** controllore locale GPU con unload/cache/misura VRAM e stop tra unità; factory dal registro; builder CPU per durata e senza duplicati. 124 test passati con fake e PostgreSQL; `ruff`, formattazione e `mypy` passano. Immagini operative non aggiornate per questo incremento. Vedi [decisione](../docs/decisions/2026-10-01-controllore-locale-e-lotti.md).
 - **Fatto:** preprocessing del film lungo terminato (1468 scene nella run 2), worker aggiornato tra video. Adattatori offline ASR/VAD, diarizzazione ed embedding; blocchi di trascrizione; colonne vettoriali 1024, HNSW/FTS e RRF SQL; grafo chat, checkpoint PostgreSQL e UI con permessi sulla cronologia. 107 test passati; `ruff`, formattazione e `mypy` passano. Runtime embedding CPU importato nell'immagine web.
 - **Stato del prodotto:** fondazioni e preprocessing CPU funzionanti; ricerca e chat verificate con dati di test e client finti. M05 non popola ancora gli indici: non è disponibile una ricerca semantica sui video reali. Nessun modello reale è attivato.
 - **Milestone in corso:** M00 e M04; componenti indipendenti M06/M07 anticipati per implementare ricerca e chat come richiesto. M01–M03 hanno soddisfatto i criteri funzionali. M04/M06/M07 non sono completate.
@@ -28,7 +29,7 @@ Stati ammessi: **da iniziare**, **in corso**, **bloccata**, **completata**. Una 
 | [M02](M02-configurazione-e-modelli.md) | Configurazioni, registro modelli e run tracciabili | M01 | completata (verifica funzionale; prove reali pendenti) |
 | [M03](M03-inventario-e-preprocessing.md) | Video censiti e preparati in sicurezza | M02 | completata (verifica funzionale) |
 | [M04](M04-adattatori-e-integrazione.md) | Adattatori e integrazione funzionale | M02 | in corso (runtime offline con fake) |
-| [M05](M05-pipeline-gpu.md) | Lotti GPU affidabili e riprendibili | M03, M04 | da iniziare |
+| [M05](M05-pipeline-gpu.md) | Lotti GPU affidabili e riprendibili | M03, M04 | in corso (builder CPU; run_batch pendente) |
 | [M06](M06-ricerca-ibrida.md) | Ricerca verificabile con permessi | M05 | in corso (SQL verificato; integrazione M05 pendente) |
 | [M07](M07-chat.md) | Chat persistente e modalità ridotta | M06 | in corso (grafo, checkpoint e UI verificati) |
 | [M08](M08-gestione-operativa.md) | Admin completo e convivenza chat/ingestione | M07 | da iniziare |
@@ -59,6 +60,7 @@ log e test accompagnano lo sviluppo fin da M01; M09 completa il collaudo operati
 
 | Data | Milestone | Fatto e verifiche | Ripresa |
 |---|---|---|---|
+| 2026-10-01 | M04/M05 | Controllore dei runtime locali e builder CPU per durata; 124 test passati, controlli statici superati. Nessuna nuova dipendenza né inferenza reale. | Collegare proxy vLLM e run_batch: assegnazione GPU, persistenza e ripresa delle fasi. |
 | 2026-09-30 | M04/M06/M07 — stato corrente | Runtime offline, vettori 1024, ricerca RRF SQL con permessi, grafo LangGraph, checkpoint Postgres e UI chat. 107 test superati, inclusi ripresa, raffinamenti, lock concorrente e revoca permessi; `ruff`, formattazione e `mypy` superati. Import embedding CPU verificato. Migrazioni e checkpoint installati; health check e login HTTP riusciti. | Ciclo GPU/proxy vLLM, poi pipeline M05 e ricalcolo embedding. Modelli reali e ricerca sui video del campione ancora da verificare. |
 | 2026-09-29 | Pianificazione | PDF letto; verificato repository iniziale; creata roadmap. Nessuna implementazione eseguita. | Iniziare M00. |
 | 2026-09-29 | Revisione roadmap | Recepita l'indicazione del committente: sviluppo indipendente dall'hardware; M04 diventa integrazione funzionale, senza approvazione del proseguimento basata sui benchmark. RTX 4070 Ti 12 GB registrata come hardware iniziale. | Iniziare M00 dai requisiti funzionali. |

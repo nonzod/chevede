@@ -6,6 +6,11 @@
 
 ## Attività
 
+**2026-10-01:** controllore dei runtime locali implementato, con misura VRAM,
+scaricamento/cache, rimappatura CUDA e stop solo tra unità. Factory collegata
+ai modelli della run e alle misure del profilo. Proxy vLLM e integrazione con
+`run_batch` ancora pendenti; nessuna nuova prova hardware dichiarata.
+
 - [ ] Collegare gli adattatori minimi: faster-whisper con VAD, pyannote con voci anonime, embedding e client vLLM con JSON validato da Pydantic.
   - [x] Client HTTP vLLM per testo e JPEG, schema Pydantic e validazione strict, classificazione degli errori, modello/prompt/parametri dalla run.
   - [x] Adattatori ASR/VAD, diarizzazione anonima ed embedding, loader offline dal registro, controlli di dimensione e test con fake.

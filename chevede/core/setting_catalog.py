@@ -21,6 +21,9 @@ class SettingDefinition:
 
 CATALOG: tuple[SettingDefinition, ...] = (
     SettingDefinition(
+        "gpu_memory_reserve_mib", "integer", 512, "next_batch", validation={"minimum": 0}
+    ),
+    SettingDefinition(
         "worker_cpu_parallel_jobs", "integer", 2, "worker_restart", validation={"minimum": 1}
     ),
     SettingDefinition(

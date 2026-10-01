@@ -10,6 +10,20 @@ def enqueue_probe(marker: str) -> None:
     probe_job.defer(marker=marker)
 
 
+@app.task(queue=CPU_QUEUE)
+def build_batch(run_id: int) -> int | None:
+    from chevede.core.batching import build_next_batch
+
+    batch = build_next_batch(run_id)
+    return batch.pk if batch is not None else None
+
+
+def enqueue_build_batch(run_id: int) -> int:
+    if isinstance(run_id, bool) or run_id <= 0:
+        raise ValueError("L'ID della run deve essere positivo")
+    return build_batch.configure(lock=f"batch-build:{run_id}").defer(run_id=run_id)
+
+
 @app.task(queue=GPU_QUEUE)
 def probe_gpu_job(gpu_index: int, marker: str) -> str:
     """Job finto per verificare routing e lock senza caricare modelli."""

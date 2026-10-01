@@ -6,6 +6,11 @@
 
 ## Attività
 
+**2026-10-01:** `build_next_batch` e job CPU `build_batch` implementati e
+verificati su PostgreSQL: lotti per durata, idempotenza, video lunghi interi,
+preprocessing obbligatorio e zero GPU. Controllore locale testato con fake.
+La prima attività resta incompleta: mancano assegnazione GPU e `run_batch`.
+
 - [ ] Implementare `build_batch` per durata configurabile e `run_batch`, con un worker per GPU, `CUDA_VISIBLE_DEVICES` e lock `gpu:<n>`.
 - [ ] Eseguire audio (ASR → diarizzazione → blocchi), embedding trascrizioni, visiva, embedding descrizioni e indicizzazione, salvando segmenti e blocchi distinti.
 - [ ] Applicare strategia da profilo: `phased` come default; `coresident` abilitabile soltanto dopo misure favorevoli.
