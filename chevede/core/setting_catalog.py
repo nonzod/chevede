@@ -21,6 +21,30 @@ class SettingDefinition:
 
 CATALOG: tuple[SettingDefinition, ...] = (
     SettingDefinition(
+        "worker_heartbeat_interval_seconds",
+        "integer",
+        10,
+        "worker_restart",
+        validation={"minimum": 1},
+    ),
+    SettingDefinition(
+        "worker_stalled_timeout_seconds",
+        "integer",
+        120,
+        "worker_restart",
+        validation={"minimum": 2},
+    ),
+    SettingDefinition(
+        "stalled_recovery_cron",
+        "string",
+        "*/2 * * * *",
+        "worker_restart",
+        validation={"min_length": 5},
+    ),
+    SettingDefinition(
+        "stalled_recovery_batch_size", "integer", 100, "immediate", validation={"minimum": 1}
+    ),
+    SettingDefinition(
         "docker_proxy_base_url",
         "string",
         "http://docker-proxy:2375",

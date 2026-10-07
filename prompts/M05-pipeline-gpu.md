@@ -6,6 +6,12 @@
 
 ## Attività
 
+**2026-10-07:** recupero periodico `retry_stalled_jobs` implementato con
+heartbeat, backoff, limite tentativi, transazioni e conservazione di coda/lock.
+Configurazione cron/heartbeat amministrabile. Vedi
+[decisione e verifiche](../docs/decisions/2026-10-07-recupero-job-interrotti.md).
+Restano errori ordinari del controllore, azioni admin e prove reali dei guasti.
+
 **Stato corrente 2026-10-01:** `run_batch` collega le fasi e la persistenza,
 con ripresa, errori parziali, retry transitori, flag di stop/sospensione e proxy
 vLLM ristretto. 167 test passati; controlli statici e migrazioni coerenti.

@@ -2,6 +2,13 @@ from chevede.jobs import CPU_QUEUE, GPU_QUEUE, MAINTENANCE_QUEUE, app
 from chevede.jobs.routing import gpu_queue_name
 
 
+@app.task(queue=MAINTENANCE_QUEUE)
+def retry_stalled_jobs(timestamp: int = 0) -> dict[str, int]:
+    from chevede.jobs.recovery import recover_stalled_jobs
+
+    return recover_stalled_jobs()
+
+
 @app.task(queue=CPU_QUEUE)
 def probe_job(marker: str) -> str:
     return marker
