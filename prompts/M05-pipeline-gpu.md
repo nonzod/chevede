@@ -6,6 +6,12 @@
 
 ## Attività
 
+**Ulteriore avanzamento 2026-10-07:** errori di inizializzazione/uscita del
+controllore persistiti, retry transitori limitati e accodamento atomico con la
+transazione Django anche dal worker. Stop/sospensione prima del caricamento e
+ripresa dopo errore di uscita verificati con fake. Vedi
+[decisione](../docs/decisions/2026-10-07-errori-controllore.md).
+
 **2026-10-07:** recupero periodico `retry_stalled_jobs` implementato con
 heartbeat, backoff, limite tentativi, transazioni e conservazione di coda/lock.
 Configurazione cron/heartbeat amministrabile. Vedi

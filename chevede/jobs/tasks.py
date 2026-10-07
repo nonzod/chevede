@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from chevede.jobs import CPU_QUEUE, GPU_QUEUE, MAINTENANCE_QUEUE, app
 from chevede.jobs.routing import gpu_queue_name
 
@@ -50,7 +52,11 @@ def enqueue_gpu_probe(gpu_index: int, marker: str) -> int:
 def run_batch(batch_id: int, gpu_index: int) -> dict[str, object]:
     import os
 
+    from django.db import transaction
+    from django.utils import timezone
+
     from chevede.core.batch_execution import execute_batch
+    from chevede.core.batch_failures import record_controller_failure
     from chevede.core.batch_runtime import ManagedBatchRuntime
     from chevede.core.models import AnalysisBatch
 
@@ -59,16 +65,48 @@ def run_batch(batch_id: int, gpu_index: int) -> dict[str, object]:
         return {"batch_id": batch_id, "status": batch.status}
     if os.environ.get("CUDA_VISIBLE_DEVICES", "").strip() != str(gpu_index):
         raise ValueError("Il job non corrisponde alla GPU isolata del worker")
-    runtime = ManagedBatchRuntime(batch, gpu_index)
-    result = execute_batch(batch_id, gpu_index, runtime)
+    if batch.pause_requested or batch.stop_requested:
+        batch.status = "stopped" if batch.stop_requested else "paused"
+        batch.finished_at = timezone.now() if batch.stop_requested else None
+        batch.next_retry_at = None
+        batch.save(update_fields=["status", "finished_at", "next_retry_at"])
+        return {"batch_id": batch_id, "status": batch.status}
+    if batch.next_retry_at is not None and batch.next_retry_at > timezone.now():
+        return {"batch_id": batch_id, "status": batch.status}
+    try:
+        runtime = ManagedBatchRuntime(batch, gpu_index)
+        result = execute_batch(batch_id, gpu_index, runtime)
+    except Exception as error:
+        # La transazione comprende stato e nuovo job: nessun retry può andare perso.
+        with transaction.atomic():
+            result = record_controller_failure(batch_id, error)
+            retry_job_id = None
+            if result.next_retry_at is not None:
+                retry_job_id = _defer_batch(batch_id, gpu_index, result.next_retry_at)
+        if retry_job_id is None:
+            raise
+        return {"batch_id": batch_id, "status": result.status, "retry_job_id": retry_job_id}
+    AnalysisBatch.objects.filter(pk=batch_id).update(
+        controller_error_code="", controller_error_message="", controller_retryable=False
+    )
     response: dict[str, object] = {"batch_id": batch_id, "status": result.status}
     if result.next_retry_at is not None:
-        response["retry_job_id"] = run_batch.configure(
-            queue=gpu_queue_name(gpu_index),
-            lock=f"gpu:{gpu_index}",
-            schedule_at=result.next_retry_at,
-        ).defer(batch_id=batch_id, gpu_index=gpu_index)
+        response["retry_job_id"] = _defer_batch(batch_id, gpu_index, result.next_retry_at)
     return response
+
+
+def _defer_batch(batch_id: int, gpu_index: int, schedule_at: datetime | None = None) -> int:
+    from procrastinate.contrib.django.django_connector import DjangoConnector
+    from procrastinate.jobs import JobDeferrer
+    from procrastinate.manager import JobManager
+
+    queue = gpu_queue_name(gpu_index)
+    configured = run_batch.configure(queue=queue, lock=queue, schedule_at=schedule_at)
+    # Il worker usa un pool separato: per partecipare alla transazione ORM serve
+    # un manager dedicato, senza sostituire il connector globale condiviso dai thread.
+    return JobDeferrer(JobManager(DjangoConnector()), configured.job).defer(
+        batch_id=batch_id, gpu_index=gpu_index
+    )
 
 
 def enqueue_run_batch(batch_id: int, gpu_index: int) -> int:
@@ -76,16 +114,14 @@ def enqueue_run_batch(batch_id: int, gpu_index: int) -> int:
 
     from chevede.core.models import AnalysisBatch
 
-    queue = gpu_queue_name(gpu_index)
+    gpu_queue_name(gpu_index)
     with transaction.atomic():
         batch = AnalysisBatch.objects.select_for_update().get(pk=batch_id)
         if batch.gpu_index is not None and batch.gpu_index != gpu_index:
             raise ValueError("Il lotto è già assegnato a un'altra GPU")
         batch.gpu_index = gpu_index
         batch.save()
-        return run_batch.configure(queue=queue, lock=queue).defer(
-            batch_id=batch_id, gpu_index=gpu_index
-        )
+        return _defer_batch(batch_id, gpu_index)
 
 
 @app.task(queue=MAINTENANCE_QUEUE)
