@@ -6,6 +6,12 @@
 
 ## Attività
 
+**2026-10-08:** prima parte dei comandi operativi implementata insieme a M05:
+sospensione, stop, ripresa e rilancio dei lotti; storico admin e permessi
+superutente verificati. Suite complessiva 208 test passati. Restano tutte le
+attività di convivenza chat/ingestione, stime e gestione completa indicate sotto.
+Vedi [comandi admin](../docs/decisions/2026-10-08-comandi-admin-lotti.md).
+
 - [ ] Completare modalità ingestione/servizio, finestra oraria, presenza utenti su PostgreSQL e ripresa dopo inattività.
 - [ ] Sospendere solo tra unità, avviare il modello chat e riprendere dal punto raggiunto; supportare modello condiviso o separato secondo profilo.
 - [ ] Dare priorità alla chat quando condivide vLLM; gestire `coresident` solo per combinazioni già misurate.

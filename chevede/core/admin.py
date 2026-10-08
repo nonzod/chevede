@@ -8,6 +8,7 @@ from django.urls import URLPattern, path, reverse
 from django.utils import timezone
 from pydantic import ValidationError as PydanticValidationError
 
+from chevede.core.batch_commands import LABELS, BatchCommand, control_batch
 from chevede.core.hf_import import HuggingFaceModelImport
 from chevede.core.model_import import LocalModelImport
 from chevede.core.models import (
@@ -437,9 +438,54 @@ class RunVideoAdmin(admin.ModelAdmin):
 
 @admin.register(AnalysisBatch)
 class AnalysisBatchAdmin(admin.ModelAdmin):
-    list_display = ("id", "run", "status", "gpu_index", "created_at")
+    list_display = (
+        "id",
+        "run",
+        "status",
+        "gpu_index",
+        "pause_requested",
+        "stop_requested",
+        "controller_error_code",
+        "created_at",
+    )
     list_filter = ("status", "run")
     readonly_fields = ("run", "status", "gpu_index", "duration_ms", "config_hash", "created_at")
+    actions = ("pause_selected", "stop_selected", "resume_selected", "retry_selected")
+
+    def has_operate_permission(self, request: HttpRequest) -> bool:
+        return request.user.is_active and request.user.is_superuser
+
+    def _operate(
+        self, request: HttpRequest, queryset: QuerySet[AnalysisBatch], command: BatchCommand
+    ) -> None:
+        for batch_id in queryset.order_by("pk").values_list("pk", flat=True):
+            try:
+                job_id = control_batch(batch_id, command, actor=request.user)
+            except ValidationError as error:
+                self.message_user(request, f"Lotto {batch_id}: {error}", level=messages.ERROR)
+                continue
+            suffix = f" — job {job_id}" if job_id is not None else ""
+            if job_id is None and command in {"resume", "retry"}:
+                suffix = " — in attesa dell'assegnazione GPU"
+            self.message_user(request, f"Lotto {batch_id}: {LABELS[command]}{suffix}")
+
+    @admin.action(description="Sospendi i lotti selezionati", permissions=["operate"])
+    def pause_selected(self, request: HttpRequest, queryset: QuerySet[AnalysisBatch]) -> None:
+        self._operate(request, queryset, "pause")
+
+    @admin.action(description="Ferma i lotti selezionati", permissions=["operate"])
+    def stop_selected(self, request: HttpRequest, queryset: QuerySet[AnalysisBatch]) -> None:
+        self._operate(request, queryset, "stop")
+
+    @admin.action(description="Riprendi i lotti sospesi o fermati", permissions=["operate"])
+    def resume_selected(self, request: HttpRequest, queryset: QuerySet[AnalysisBatch]) -> None:
+        self._operate(request, queryset, "resume")
+
+    @admin.action(
+        description="Rilancia le unità in errore dei lotti selezionati", permissions=["operate"]
+    )
+    def retry_selected(self, request: HttpRequest, queryset: QuerySet[AnalysisBatch]) -> None:
+        self._operate(request, queryset, "retry")
 
     def has_add_permission(self, request: HttpRequest) -> bool:
         return False

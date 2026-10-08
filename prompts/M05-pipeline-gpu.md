@@ -6,6 +6,11 @@
 
 ## Attività
 
+**Ulteriore avanzamento 2026-10-08:** comandi admin di sospensione, stop,
+ripresa e rilancio verificati, con permessi superutente, storico e atomicità
+di stato/coda. 208 test passati; richieste concorrenti preservate dal worker.
+Vedi [decisione](../docs/decisions/2026-10-08-comandi-admin-lotti.md).
+
 **2026-10-08:** assegnazione automatica periodica dei lotti pronta. Creazione,
 assegnazione GPU e accodamento atomici; carico stimato per durata e rispetto di
 stop/sospensione. 198 test passati, inclusi dispatcher concorrenti, rollback e
@@ -50,7 +55,7 @@ La prima attività resta incompleta: mancano assegnazione GPU e `run_batch`.
 - [ ] Applicare strategia da profilo: `phased` come default; `coresident` abilitabile soltanto dopo misure favorevoli.
 - [x] Pilotare vLLM tramite proxy limitato a start/stop/inspect; verificare unload e VRAM fra le fasi (test con fake; prova reale pendente).
 - [x] Accodare automaticamente i lotti pronti e gestire gli errori di inizializzazione/uscita del controllore.
-- [ ] Gestire stop ai confini delle unità, ripresa, errori parziali, retry transitori con backoff e `retry_stalled_jobs` su `maintenance`.
+- [x] Gestire stop ai confini delle unità, ripresa, errori parziali, retry transitori con backoff e `retry_stalled_jobs` su `maintenance` (verifiche funzionali con fake; guasti GPU reali ancora da collaudare).
 - [ ] Pulire audio e temporanei secondo configurazione, preservando i fotogrammi.
 
 ## Domande da fare qui

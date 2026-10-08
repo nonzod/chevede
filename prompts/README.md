@@ -4,10 +4,10 @@
 
 - **Ultimo aggiornamento:** 2026-10-08.
 - **Implementato:** preprocessing, runtime offline, builder dei lotti e `run_batch` con fasi complete, proxy vLLM ristretto, persistenza atomica, retry delle unità, stop/sospensione, ricerca ibrida e chat persistente. Gli indici sono alimentati dalle unità completate; la pubblicazione della run resta esplicita.
-- **Verificato:** 198 test superati con PostgreSQL e inferenza fake; `ruff`, formattazione e `mypy` superati. Nuovi test su assegnazione automatica, zero/una/più GPU, capacità diverse, dispatcher concorrenti, rollback e pianificazione CPU. I fake non certificano qualità o prestazioni dei modelli.
-- **Stato del prodotto:** schema alla migrazione `0017`, due nuovi parametri di distribuzione. Avvio automatico dei lotti, recupero periodico e gestione degli errori del controllore implementati; dispatcher verificato nella coda locale. La ricerca sui video reali non è ancora operativa: nessun modello reale è attivato. `coresident` e comandi admin restano incompleti. Il recupero heartbeat non certifica la terminazione fisica di un processo GPU isolato dalla rete.
-- **Milestone in corso:** M00, M04, M05, M06 e M07. M01–M03 hanno soddisfatto i criteri funzionali. Nessuna nuova milestone dichiarata completata.
-- **Prossima azione:** azioni admin per sospensione, stop, ripresa e rilancio delle unità in errore. Assegnazione automatica, recupero heartbeat ed errori del controllore implementati; restano `coresident`, coordinamento chat e pulizia dei temporanei. Vedi [assegnazione dei lotti](../docs/decisions/2026-10-08-distribuzione-automatica-lotti.md).
+- **Verificato:** 208 test superati con PostgreSQL e inferenza fake; `ruff`, formattazione e `mypy` superati. Nuovi test su comandi admin, permessi, storico, rollback, ripresa e richieste concorrenti al worker. I fake non certificano qualità o prestazioni dei modelli.
+- **Stato del prodotto:** schema alla migrazione `0017`. Avvio automatico dei lotti, recupero, gestione degli errori e comandi admin implementati. La ricerca sui video reali non è ancora operativa: nessun modello reale è attivato. `coresident` e convivenza chat/ingestione restano incompleti. Il recupero heartbeat non certifica la terminazione fisica di un processo GPU isolato dalla rete.
+- **Milestone in corso:** M00, M04, M05, M06, M07 e M08. M01–M03 hanno soddisfatto i criteri funzionali. Nessuna nuova milestone dichiarata completata.
+- **Prossima azione:** completare strategia `coresident` e pulizia dei temporanei, poi coordinamento chat/ingestione e stime operative. Comandi admin, assegnazione automatica e recupero implementati. Vedi [controllo dei lotti](../docs/decisions/2026-10-08-comandi-admin-lotti.md).
 - **Verifiche pendenti:** immagine GPU, modelli reali e benchmark, ricalcolo embedding, backup/ripristino e ricerca sul campione. Per M00 restano copertura audio e parole pronunciate; il riconoscimento del canto richiede una componente specifica.
 - **Riferimenti:** [runtime/ricerca/chat](../docs/decisions/2026-09-30-ricerca-chat-runtime.md), [controllore e lotti](../docs/decisions/2026-10-01-controllore-locale-e-lotti.md), [persistenza analisi](../docs/decisions/2026-10-01-persistenza-analisi.md).
 
@@ -33,7 +33,7 @@ Stati ammessi: **da iniziare**, **in corso**, **bloccata**, **completata**. Una 
 | [M05](M05-pipeline-gpu.md) | Lotti GPU affidabili e riprendibili | M03, M04 | in corso (run_batch, proxy e recupero heartbeat verificati) |
 | [M06](M06-ricerca-ibrida.md) | Ricerca verificabile con permessi | M05 | in corso (SQL verificato; integrazione M05 pendente) |
 | [M07](M07-chat.md) | Chat persistente e modalità ridotta | M06 | in corso (grafo, checkpoint e UI verificati) |
-| [M08](M08-gestione-operativa.md) | Admin completo e convivenza chat/ingestione | M07 | da iniziare |
+| [M08](M08-gestione-operativa.md) | Admin completo e convivenza chat/ingestione | M07 | in corso (comandi lotti; convivenza chat pendente) |
 | [M09](M09-collaudo-e-rilascio.md) | Installazione recuperabile e collaudata | M08 | da iniziare |
 
 Le parti di M03 che usano catalogo, impostazioni e worker CPU sono eseguibili
@@ -61,6 +61,7 @@ log e test accompagnano lo sviluppo fin da M01; M09 completa il collaudo operati
 
 | Data | Milestone | Fatto e verifiche | Ripresa |
 |---|---|---|---|
+| 2026-10-08 | M05/M08 comandi admin | Stop, sospensione, ripresa e rilancio con permessi, storico e transazioni. 208 test e controlli statici superati; unità complete conservate. | Coresident, pulizia dei temporanei e coordinamento chat; runtime reali ancora da collaudare. |
 | 2026-10-08 | M05 distribuzione lotti | Assegnazione/accodamento automatici e atomici, bilanciamento per durata e capacità, cron e limite amministrabili. 198 test e controlli statici superati; esecuzione verificata nella coda locale. | Azioni admin; coresident, pulizia e prove reali ancora pendenti. |
 | 2026-10-07 | M05 errori controllore | Persistenza degli errori del controllore, retry limitati e accodamento atomico; stop/sospensione prima del caricamento. 186 test e controlli statici/migrazioni superati. | Assegnazione/avvio automatico dei lotti e azioni admin; coresident e prove reali ancora pendenti. |
 | 2026-10-07 | M05 recupero job | Recupero periodico con heartbeat, tentativi limitati, backoff e routing preservato; 178 test PostgreSQL e controlli statici superati. | Errori ordinari del controllore, avvio automatico dei lotti e azioni admin; collaudo dei guasti GPU reali ancora pendente. |

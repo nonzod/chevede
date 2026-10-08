@@ -67,7 +67,7 @@ def _claim(batch_id: int, gpu_index: int) -> AnalysisBatch:
     batch.started_at = batch.started_at or timezone.now()
     batch.finished_at = None
     batch.next_retry_at = None
-    batch.save()
+    batch.save(update_fields=["gpu_index", "status", "started_at", "finished_at", "next_retry_at"])
     return batch
 
 
@@ -245,7 +245,7 @@ def execute_batch(
         else AnalysisBatch.Status.COMPLETE
     )
     batch.finished_at = None if next_retry is not None else clock()
-    batch.save()
+    batch.save(update_fields=["status", "finished_at", "next_retry_at"])
     if batch.status == AnalysisBatch.Status.COMPLETE:
         with transaction.atomic():
             run = AnalysisRun.objects.select_for_update().get(pk=batch.run_id)
