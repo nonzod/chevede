@@ -66,7 +66,32 @@ l'allowlist vuota.
 La descrizione ha riconosciuto l'edificio, la scritta «TEATRO 2» e la
 sovrimpressione «Boris». Ha trascritto male la riga piccola del logo e
 indicato «parcheggio» fra le azioni, benché il fotogramma statico non mostri
-l'azione. La qualità sul campione completo, i tempi e il picco VRAM richiedono
-ancora una prova campionata; i modelli non sono stati attivati né è stata
+l'azione. La qualità sul campione completo e i tempi del lotto richiedono
+ancora una prova; i modelli non sono stati attivati né è stata
 pubblicata una run. Restano inoltre la verifica amministrativa delle licenze
 e la prima run `phased`.
+
+### Misura campionata del VLM 6
+
+Il 2026-10-08 è stata ripetuta una prova isolata del record 6 sulla GPU 0,
+con vLLM 0.27.0, `gpu_memory_utilization=0.8`, `max_model_len=4096` e
+`max_num_seqs=1`. `nvidia-smi` ha prodotto 178 campioni ogni 500 ms durante
+avvio, richiesta e stato a riposo
+([campioni CSV](prove-reali-M04-vlm-gpu-2026-10-08.csv)). Memoria occupata:
+949 MiB al primo campione prima dell'avvio, massimo 8835 MiB, delta osservato
+7886 MiB. Il picco è
+comparso durante la richiesta; la misura rappresenta l'intera GPU, quindi
+include l'eventuale carico di altri processi. Non è una misura del lotto.
+
+La richiesta su `run-1/video-1/scenes/scene-00000.jpg`, tramite
+`VllmClient.describe` e schema `VisualDescription`, è riuscita in 3,52 s con
+`temperature=0` e `max_tokens=1024`. Una prima richiesta con 256 token ha
+restituito `invalid_structured_output`; questa osservazione non dimostra una
+soglia minima generale. La seconda descrizione non ha attribuito persone;
+ha riconosciuto «TEATRO 2» e «BORIS», ma ha ancora riportato una riga piccola
+del logo in modo inesatto. Il controllo qualitativo del campione resta aperto.
+
+Il delta di 7886 MiB è registrato in `ModelProfileValidation` per modello 6
+e profilo 1 (record 4). `benchmark_passed=False`, `enabled=False`, licenza
+non ancora revisionata. Il container vLLM è stato fermato dopo la prova;
+nessuna run è stata pubblicata.

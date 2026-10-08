@@ -3,12 +3,11 @@
 ## Punto di ripartenza
 
 - **Ultimo aggiornamento:** 2026-10-08.
-- **Obiettivo raggiunto in questa sessione:** registrati nel DB, sul profilo hardware 1, i delta VRAM delle prove reali per BGE-M3 (modello 1: 2419 MiB), faster-whisper-large-v3 (modello 2: 4454 MiB) e pyannote Community-1 (modello 4: 2333 MiB). Le tre verifiche restano `benchmark_passed=False` e `enabled=False`; nessuna attivazione o run pubblicata.
-- **Evidenza:** misure e limiti in [esiti M04](../docs/prove-reali-M04-esiti-2026-10-08.md); lettura ORM delle tre verifiche dopo l'inserimento riuscita. Nessun codice applicativo modificato. Suite finale: 224 test PostgreSQL, `ruff check`, `ruff format --check` e `mypy` superati.
-- **Stato già verificato:** dump PostgreSQL ripristinato in container isolato con 1.794 scene, 10 video, 3 run, 79 migrazioni e 1.794 fotogrammi integri per SHA-256. Caso parlato M00 7 confermato all'ascolto dal committente: «Tu la firmi senza date» a circa 1:02–1:04 di `boris2_anello_del_conte.webm`.
-- **Milestone:** M01–M03 funzionalmente complete; M00, M04–M08 ancora aperte. Modelli e profilo non approvati; VLM 6 ha prodotto JSON reale, ma qualità e picco VRAM non sono certificati. La convivenza chat/ingestione è incompleta.
-- **Prossimo passo concreto:** classificare all'ascolto parlato difficile, musica e interviste nel campione per chiudere M00. Per M04, revisionare qualità e licenze, misurare il picco VRAM del VLM 6 e solo dopo valutare l'abilitazione per una run `phased` non pubblicata secondo la [procedura](../docs/prove-reali-M04.md).
-- **Verifiche pendenti:** copertura audio del resto del campione; qualità su tutto il campione e ricerca del caso parlato 7; benchmark rappresentativi, run completa, `coresident`, ricalcolo embedding e backup operativo durevole. L'assenza di ascolto non va sostituita con inferenze da `ffprobe` o ASR.
+- **Obiettivo raggiunto:** misurato il VLM 6 su GPU 0 durante avvio e richiesta reale: 178 campioni a 500 ms, 949 MiB iniziali, 8835 MiB di picco, delta 7886 MiB. Richiesta `VisualDescription` valida in 3,52 s con 1024 token; con 256 token si è verificato `invalid_structured_output`.
+- **Registrazione:** `ModelProfileValidation` 4 per modello 6 e profilo 1 contiene 7886 MiB; `benchmark_passed=False`, `enabled=False`, licenza non revisionata. vLLM fermato, nessuna run pubblicata. [Evidenze e limiti](../docs/prove-reali-M04-esiti-2026-10-08.md#misura-campionata-del-vlm-6).
+- **Verifiche:** 224 test PostgreSQL, `ruff check`, `ruff format --check` e `mypy` superati in questa sessione. ASR, diarizzazione ed embedding hanno già delta VRAM nel profilo 1. Backup ripristinato con 1.794 scene e fotogrammi integri; caso parlato M00 7 confermato dal committente all'ascolto.
+- **Stato milestone:** M01–M03 funzionalmente complete; M00 e M04–M08 aperte. La misura VLM riguarda una richiesta isolata, non certifica qualità del campione, memoria del lotto o convivenza chat/ingestione.
+- **Prossimo passo:** classificare all'ascolto parlato difficile, musica e interviste per chiudere M00. Poi revisionare licenze e descrizioni visive del campione; preparare una run `phased` non pubblicata secondo la [procedura M04](../docs/prove-reali-M04.md).
 
 ## Fonti e perimetro
 

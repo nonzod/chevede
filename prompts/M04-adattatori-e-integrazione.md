@@ -6,6 +6,12 @@
 
 ## Attività
 
+**Misura VLM 2026-10-08:** prova reale isolata del record 6 sul profilo 1:
+178 campioni GPU a 500 ms, baseline 949 MiB, picco 8835 MiB, delta 7886 MiB;
+richiesta JSON valida in 3,52 s con 1024 token. Il delta è nel DB, mentre
+`benchmark_passed` ed `enabled` restano falsi. [Evidenze e limiti](../docs/prove-reali-M04-esiti-2026-10-08.md#misura-campionata-del-vlm-6).
+Restano revisione qualitativa del campione, licenze e prova del lotto completo.
+
 **Ulteriore avanzamento 2026-10-08, VLM:** il record 6 con parametri tarati
 per la GPU 0 ha avviato vLLM e prodotto una descrizione visiva conforme allo
 schema JSON. La [prova](../docs/prove-reali-M04-esiti-2026-10-08.md) registra
@@ -49,6 +55,7 @@ ai modelli della run e alle misure del profilo. Proxy vLLM e integrazione con
 - [x] Preparare prove reali riproducibili per modelli selezionati dal registro e profili configurabili, partendo dalla macchina disponibile. Procedura e raccolta evidenze verificate con fake; esecuzione reale pendente.
 - [ ] Raccogliere, quando si eseguono prove reali, tempi, VRAM e qualità come dati del profilo; registrare incompatibilità o memoria insufficiente senza ridurre il supporto previsto per altri hardware.
 - [x] Registrare sul profilo 1 i delta VRAM osservati per ASR, diarizzazione ed embedding, mantenendo le verifiche non abilitate e il benchmark non superato; qualità e picchi rappresentativi ancora da valutare.
+- [x] Campionare il picco VRAM del VLM 6 su una richiesta reale e registrare il delta sul profilo 1 senza abilitarlo; la prova del lotto resta aperta.
 - [x] Provare un primo backup/ripristino di database e fotogrammi; registrare le decisioni in `docs/decisions/`. [Prova isolata del 2026-10-08](../docs/decisions/2026-10-08-prova-backup-ripristino.md): 1.794 fotogrammi e conteggi DB verificati.
 
 ## Domande da fare qui
