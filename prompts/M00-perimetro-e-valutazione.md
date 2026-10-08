@@ -25,6 +25,11 @@ parlato a 1:03–1:05. Resta non valutabile finché l'ascolto non conferma
 testo e tempo; serve ancora classificare parlato difficile, musica e
 interviste nel campione.
 
+**Verifica 2026-10-08:** estratta la clip 1:00–1:30 in
+`/tmp/chevede-boris-60-90.ogg`. L'interfaccia dell'agente non accetta audio
+in ingresso: è stata chiesta all'utente la verifica d'ascolto della frase
+«Tu la firmi senza data» e del tempo 1:03–1:05. Il caso resta candidato.
+
 **Avanzamento 2026-09-30:** nove video censiti senza errori; cinque casi
 forniti dal committente e uno di catalogo aggiunto su sua delega. Criteri
 di pertinenza e successo definiti in `demo/prompts/casi.md`; mare valido
