@@ -37,6 +37,31 @@ def test_local_import_is_idempotent_and_rejects_changed_contents(tmp_path: Path)
     assert ModelRecord.objects.count() == 1
 
 
+@pytest.mark.django_db
+def test_local_import_versions_runtime_parameters_without_copying_weights(tmp_path: Path) -> None:
+    folder = tmp_path / "example"
+    folder.mkdir()
+    (folder / "weights.bin").write_bytes(b"same snapshot")
+    base = request(type="vlm", runtime="vllm")
+    tuned = request(
+        type="vlm",
+        runtime="vllm",
+        runtime_parameters={
+            "gpu_memory_utilization": 0.8,
+            "max_model_len": 4096,
+            "max_num_seqs": 1,
+        },
+    )
+
+    first = register_local_model(base, root=tmp_path)
+    second = register_local_model(tuned, root=tmp_path)
+
+    assert first.pk != second.pk
+    assert first.local_path == second.local_path
+    assert first.checksum == second.checksum
+    assert register_local_model(tuned, root=tmp_path).pk == second.pk
+
+
 def test_local_import_rejects_unsafe_folders(tmp_path: Path) -> None:
     folder = tmp_path / "example"
     folder.mkdir()

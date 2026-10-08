@@ -8,6 +8,7 @@
 - [Artefatti audio per run](2026-09-29-preprocessing-audio.md)
 - [Profili hardware persistenti](2026-09-29-profili-hardware.md)
 - [Registro modelli e verifica per profilo](2026-09-29-registro-modelli.md)
+- [Parametri diversi per lo stesso snapshot](2026-10-08-parametri-modello-stesso-snapshot.md)
 - [Run di analisi e pubblicazione](2026-09-29-run-pubblicata.md)
 - [Rilevamento e artefatti di scena](2026-09-29-scene-pyav.md)
 - [Snapshot immutabile della configurazione](2026-09-29-snapshot-configurazione.md)

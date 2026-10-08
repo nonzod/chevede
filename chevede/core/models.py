@@ -222,7 +222,6 @@ class ModelRecord(models.Model):
     local_path = models.CharField(
         "percorso locale",
         max_length=1024,
-        unique=True,
         help_text="Directory nel container sotto /models; effetto: prossima run.",
     )
     revision = models.CharField("revisione origine", max_length=200)

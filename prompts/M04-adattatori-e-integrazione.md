@@ -6,6 +6,11 @@
 
 ## Attività
 
+**Ulteriore avanzamento 2026-10-08, VLM:** il record 6 con parametri tarati
+per la GPU 0 ha avviato vLLM e prodotto una descrizione visiva conforme allo
+schema JSON. La [prova](../docs/prove-reali-M04-esiti-2026-10-08.md) registra
+anche due errori qualitativi; revisione completa e benchmark restano aperti.
+
 **Ulteriore avanzamento 2026-10-08:** i quattro
 [modelli confermati](../docs/prove-reali-M04-candidati.md) sono stati importati
 con revisione e checksum. ASR con VAD, diarizzazione anonima ed embedding sono

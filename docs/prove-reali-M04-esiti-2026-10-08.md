@@ -46,11 +46,20 @@ parametri predefiniti richiedeva 10,72 GiB (utilizzo 0,92) e trovava 10,2 GiB
 liberi. Il modello dichiara inoltre un contesto massimo di 262144 token;
 questa configurazione non è stata verificata sulla GPU locale.
 
-Il prossimo esperimento è creare **un nuovo record immutabile** dello stesso
-snapshot con `gpu_memory_utilization`, `max_model_len` e `max_num_seqs`
-espliciti e tarati sul profilo, quindi verificare una descrizione visiva con
-JSON strutturato. Il container fallito resta fermo; l'allowlist del proxy è
-stata riportata a vuota e il servizio proxy fermato. Dopo il test VLM restano
-la revisione qualitativa del campione, il benchmark individuale e la verifica
-amministrativa delle licenze prima dell'attivazione dei modelli e della prima
-run completa.
+Il record immutabile **6** riusa revisione, checksum e file del record 3,
+con `gpu_memory_utilization=0.8`, `max_model_len=4096` e `max_num_seqs=1`.
+Il container generato dal record 6 sulla GPU 0 ha avviato vLLM 0.27.0 ed è
+diventato healthy. Una chiamata reale a `VllmClient.describe` sul fotogramma
+della scena 1 ha restituito un `VisualDescription` conforme allo schema JSON.
+Memoria occupata osservata: 1080 MiB prima dell'avvio, 8975 MiB dopo due
+richieste; **non** è un picco campionato né un benchmark completo. Il
+container è stato fermato al termine della prova; il proxy resta fermo e
+l'allowlist vuota.
+
+La descrizione ha riconosciuto l'edificio, la scritta «TEATRO 2» e la
+sovrimpressione «Boris». Ha trascritto male la riga piccola del logo e
+indicato «parcheggio» fra le azioni, benché il fotogramma statico non mostri
+l'azione. La qualità sul campione completo, i tempi e il picco VRAM richiedono
+ancora una prova campionata; i modelli non sono stati attivati né è stata
+pubblicata una run. Restano inoltre la verifica amministrativa delle licenze
+e la prima run `phased`.

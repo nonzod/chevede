@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path, PurePosixPath
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import connection, transaction
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from chevede.core.models import ModelRecord
@@ -67,11 +67,16 @@ def register_local_model(request: LocalModelImport, *, root: Path = Path("/model
     candidate = ModelRecord(**values)
     candidate.full_clean(validate_unique=False, validate_constraints=False)
     with transaction.atomic():
-        existing = ModelRecord.objects.select_for_update().filter(local_path=local_path).first()
-        if existing is not None:
-            comparable = tuple(values)
-            if any(getattr(existing, field) != getattr(candidate, field) for field in comparable):
+        lock_key = int.from_bytes(
+            hashlib.sha256(local_path.encode()).digest()[:8], "big", signed=True
+        )
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_xact_lock(%s)", [lock_key])
+        existing_records = ModelRecord.objects.select_for_update().filter(local_path=local_path)
+        for existing in existing_records:
+            if existing.checksum != checksum or existing.revision != request.revision:
                 raise ValidationError("Il percorso appartiene a una diversa revisione del modello")
-            return existing
+            if all(getattr(existing, field) == getattr(candidate, field) for field in values):
+                return existing
         candidate.save()
         return candidate
