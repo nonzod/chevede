@@ -57,8 +57,9 @@ def import_huggingface_model(
 ) -> ModelRecord:
     """Scarica in staging, fissa il commit e registra senza sostituire file esistenti."""
     secret = token_file or Path(os.environ.get("CHEVEDE_HF_TOKEN_FILE", "/run/secrets/hf_token"))
-    if not secret.is_file() or not secret.read_text(encoding="utf-8").strip():
-        raise ValidationError("Token Hugging Face mancante nel file segreto del worker")
+    token_file_path = (
+        str(secret) if secret.is_file() and secret.read_text(encoding="utf-8").strip() else None
+    )
 
     root = root.resolve()
     destination = root / request.folder
@@ -76,7 +77,7 @@ def import_huggingface_model(
         "repo_id": request.repo_id,
         "revision": request.requested_revision,
         "staging": str(staging),
-        "token_file": str(secret),
+        "token_file": token_file_path,
         "timeout": SystemSetting.objects.get(key="hf_download_timeout_seconds").value,
         "max_workers": SystemSetting.objects.get(key="hf_download_max_workers").value,
     }

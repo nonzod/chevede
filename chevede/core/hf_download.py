@@ -12,7 +12,8 @@ def main() -> None:
     os.environ["HF_HUB_DOWNLOAD_TIMEOUT"] = str(request["timeout"])
     from huggingface_hub import HfApi, snapshot_download
 
-    token = Path(request["token_file"]).read_text(encoding="utf-8").strip()
+    token_file = request.get("token_file")
+    token = Path(token_file).read_text(encoding="utf-8").strip() if token_file else False
     info = HfApi().model_info(
         request["repo_id"],
         revision=request["revision"],

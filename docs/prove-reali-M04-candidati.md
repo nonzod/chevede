@@ -1,9 +1,11 @@
 # Candidati per la prima prova reale M04
 
-**Proposta del 2026-10-08.** Sono candidati da valutare, non modelli importati,
-attivati o verificati sulla workstation. Registrare ogni modello con revisione
-immutabile, checksum, licenza e profilo hardware prima dell'uso. Non dedurre la
-VRAM necessaria dalla dimensione dei file: misurarla durante le prove.
+**Proposta confermata il 2026-10-08.** I quattro candidati iniziali sono stati
+importati; vedi i [primi esiti](prove-reali-M04-esiti-2026-10-08.md). Nessuno
+è ancora attivato o verificato integralmente sulla workstation. Registrare
+ogni modello con revisione immutabile, checksum, licenza e profilo hardware
+prima dell'uso. Non dedurre la VRAM necessaria dalla dimensione dei file:
+misurarla durante le prove.
 
 | Ruolo | Prima prova | Alternativa da confrontare | Accesso e licenza dichiarata |
 |---|---|---|---|
@@ -34,6 +36,5 @@ modello entri nella VRAM disponibile.
    seguendo la [procedura di prova](prove-reali-M04.md). Registrare una verifica
    positiva soltanto dopo aver esaminato il picco VRAM e gli output.
 
-Prima di scaricare i modelli serve confermare la rosa e la disponibilità ad
-accettare le condizioni di accesso di pyannote. Nessun nome qui è fissato nel
-codice: il registro conserva le scelte effettive di ogni run.
+La rosa è stata confermata e gli snapshot sono stati importati. Nessun nome
+qui è fissato nel codice: il registro conserva le scelte effettive di ogni run.

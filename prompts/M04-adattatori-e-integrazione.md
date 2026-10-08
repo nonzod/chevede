@@ -6,6 +6,14 @@
 
 ## Attività
 
+**Ulteriore avanzamento 2026-10-08:** i quattro
+[modelli confermati](../docs/prove-reali-M04-candidati.md) sono stati importati
+con revisione e checksum. ASR con VAD, diarizzazione anonima ed embedding sono
+stati eseguiti su un estratto reale; [misure ed esiti](../docs/prove-reali-M04-esiti-2026-10-08.md).
+Il primo avvio VLM si è fermato per il parametro di memoria predefinito;
+servono un nuovo record parametrizzato e la verifica del JSON visivo. Nessuna
+run pubblicata e nessuna attivazione anticipata.
+
 **2026-10-08:** preparata la [procedura riproducibile](../docs/prove-reali-M04.md)
 per le prove su modelli del registro e profili configurabili. Comandi separati
 esportano evidenze JSON e permettono la prima prova `coresident` non pubblicata
