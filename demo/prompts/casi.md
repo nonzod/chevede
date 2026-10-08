@@ -107,10 +107,10 @@ Se non ci sono difficoltà particolari, puoi lasciare il campo vuoto.
 - Tolleranza sul minuto: Non applicabile; domanda sul video intero.
 - Origine: Caso aggiunto dallo sviluppo su delega del committente.
 
-## Candidato parlato — da verificare all'ascolto, non valutabile
+## Caso 7 — parlato
 
-- Domanda proposta: In quale video si dice «Tu la firmi senza data»?
+- Domanda: In quale video si dice «Tu la firmi senza date»?
 - Fonte: parlato.
-- Risultato candidato dal solo ASR: titolo di catalogo «Boris _ 1.2： L'anello del conte [NsYW3z1ZLf4]», file `boris2_anello_del_conte.webm`, percorso `/archives/boris2_anello_del_conte.webm`, minuto 1:03–1:05.
-- Evidenza: faster-whisper locale con VAD, modello del registro 2, sulla clip 1:00–1:30; segmento restituito 63,04–64,84 s.
-- Stato: trascrizione automatica non verificata all'ascolto. Confermare parole e tempi prima di trasformare questa bozza in un caso di valutazione; non conteggiarla fra i casi eseguiti.
+- Risultato atteso: titolo di catalogo «Boris _ 1.2： L'anello del conte [NsYW3z1ZLf4]», file `boris2_anello_del_conte.webm`, percorso `/archives/boris2_anello_del_conte.webm`, minuto 1:02–1:04 circa.
+- Evidenza: verifica d'ascolto del committente sulla clip estratta da 1:00–1:30: frase a 00:02–00:04 della clip. faster-whisper con VAD aveva restituito «Tu la firmi senza data» a 63,04–64,84 s del file originale; la parola finale e il tempo atteso sono stati corretti sulla base dell'ascolto.
+- Stato: atteso reale confermato dal committente il 2026-10-08; caso non ancora eseguito sulla ricerca.

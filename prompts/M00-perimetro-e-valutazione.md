@@ -15,20 +15,20 @@ audio dei nove video con `ffprobe`: Opus, AAC, stereo, mono e assenza di
 traccia; campionati intervalli sotto soglia con `ffmpeg silencedetect`.
 Metodo, finestre e limiti sono in `demo/README.md`. La prima attività resta
 aperta: i metadati non attestano parlato difficile, musica o interviste e
-non sostituiscono l'ascolto. Manca anche un atteso su parole pronunciate
-verificato all'ascolto in `demo/prompts/casi.md`.
+non sostituiscono l'ascolto del resto del campione. Il caso parlato 7 ha ora
+un atteso confermato all'ascolto in `demo/prompts/casi.md`.
 
 **Preparazione ascolto 2026-10-08:** trascritti automaticamente 30 secondi di
 `boris2_anello_del_conte.webm` con faster-whisper e VAD, usando il modello
 locale già provato in M04. Registrato in `demo/prompts/casi.md` un candidato
-parlato a 1:03–1:05. Resta non valutabile finché l'ascolto non conferma
-testo e tempo; serve ancora classificare parlato difficile, musica e
-interviste nel campione.
+parlato a 1:03–1:05. Il committente ha corretto il testo e il tempo dopo
+l'ascolto; serve ancora classificare parlato difficile, musica e interviste
+nel campione.
 
-**Verifica 2026-10-08:** estratta la clip 1:00–1:30 in
-`/tmp/chevede-boris-60-90.ogg`. L'interfaccia dell'agente non accetta audio
-in ingresso: è stata chiesta all'utente la verifica d'ascolto della frase
-«Tu la firmi senza data» e del tempo 1:03–1:05. Il caso resta candidato.
+**Verifica 2026-10-08:** il committente ha ascoltato la clip 1:00–1:30
+estratta in `/tmp/chevede-boris-60-90.ogg`: «Tu la firmi senza date» a
+00:02–00:04 della clip, pari a circa 1:02–1:04 del video originale. Il caso 7
+è un atteso reale, ancora non eseguito sulla ricerca.
 
 **Avanzamento 2026-09-30:** nove video censiti senza errori; cinque casi
 forniti dal committente e uno di catalogo aggiunto su sua delega. Criteri
