@@ -48,7 +48,7 @@ ai modelli della run e alle misure del profilo. Proxy vLLM e integrazione con
   - [x] Esportare facoltativamente segmenti, voci anonime e descrizioni delle scene nel rapporto JSON, per consentire la revisione qualitativa della run.
 - [x] Preparare prove reali riproducibili per modelli selezionati dal registro e profili configurabili, partendo dalla macchina disponibile. Procedura e raccolta evidenze verificate con fake; esecuzione reale pendente.
 - [ ] Raccogliere, quando si eseguono prove reali, tempi, VRAM e qualità come dati del profilo; registrare incompatibilità o memoria insufficiente senza ridurre il supporto previsto per altri hardware.
-- [ ] Provare un primo backup/ripristino di database e fotogrammi; registrare le decisioni in `docs/decisions/`.
+- [x] Provare un primo backup/ripristino di database e fotogrammi; registrare le decisioni in `docs/decisions/`. [Prova isolata del 2026-10-08](../docs/decisions/2026-10-08-prova-backup-ripristino.md): 1.794 fotogrammi e conteggi DB verificati.
 
 ## Domande da fare qui
 
