@@ -92,7 +92,12 @@ def run_batch(batch_id: int, gpu_index: int) -> dict[str, object]:
         return {"batch_id": batch_id, "status": batch.status}
     try:
         runtime = ManagedBatchRuntime(batch, gpu_index)
-        result = execute_batch(batch_id, gpu_index, runtime)
+        try:
+            result = execute_batch(batch_id, gpu_index, runtime)
+        finally:
+            close = getattr(runtime, "close", None)
+            if close is not None:
+                close()
     except Exception as error:
         # La transazione comprende stato e nuovo job: nessun retry può andare perso.
         with transaction.atomic():

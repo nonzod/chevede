@@ -6,6 +6,12 @@
 
 ## Attività
 
+**2026-10-08:** strategia `coresident` implementata nel runtime, con vLLM
+residente tra le unità, ammissione VRAM combinata e chiusura alla fine del job.
+Il benchmark combinato è richiesto per snapshot e GPU prima dell'avvio.
+215 test passati complessivamente; misura reale della combinazione ancora pendente.
+Vedi [decisione](../docs/decisions/2026-10-08-coresident-runtime.md).
+
 **2026-10-08:** pulizia selettiva degli audio e dei file provvisori dopo
 l'indicizzazione, con scelta fissata sul lotto, retry periodico e fotogrammi
 conservati. 211 test passati; controlli statici e migrazione coerenti.
@@ -57,7 +63,7 @@ La prima attività resta incompleta: mancano assegnazione GPU e `run_batch`.
 
 - [x] Implementare `build_batch` per durata configurabile e `run_batch`, con un worker per GPU, `CUDA_VISIBLE_DEVICES` e lock `gpu:<n>`.
 - [x] Eseguire audio (ASR → diarizzazione → blocchi), embedding trascrizioni, visiva, embedding descrizioni e indicizzazione, salvando segmenti e blocchi distinti.
-- [ ] Applicare strategia da profilo: `phased` come default; `coresident` abilitabile soltanto dopo misure favorevoli.
+- [x] Applicare strategia da profilo: `phased` come default; `coresident` abilitabile soltanto dopo misure favorevoli. Runtime verificato con fake; misura reale ancora pendente prima di attivare il profilo.
 - [x] Pilotare vLLM tramite proxy limitato a start/stop/inspect; verificare unload e VRAM fra le fasi (test con fake; prova reale pendente).
 - [x] Accodare automaticamente i lotti pronti e gestire gli errori di inizializzazione/uscita del controllore.
 - [x] Gestire stop ai confini delle unità, ripresa, errori parziali, retry transitori con backoff e `retry_stalled_jobs` su `maintenance` (verifiche funzionali con fake; guasti GPU reali ancora da collaudare).

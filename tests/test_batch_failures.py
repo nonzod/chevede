@@ -93,6 +93,8 @@ def test_exit_failure_preserves_completed_units_and_resume_finishes_batch(
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "3")
 
     class FailingExit(Runtime):
+        closed = False
+
         @contextmanager
         def phase(self, role: str) -> Iterator[Any]:
             with super().phase(role) as adapter:
@@ -100,9 +102,13 @@ def test_exit_failure_preserves_completed_units_and_resume_finishes_batch(
             if role == "visual":
                 raise AnalysisFailure("vllm_control_unavailable", retryable=True)
 
+        def close(self) -> None:
+            self.closed = True
+
     runtime = FailingExit()
     monkeypatch.setattr(batch_runtime, "ManagedBatchRuntime", lambda *args: runtime)
     assert run_batch(batch.pk, 3)["status"] == "pending"
+    assert runtime.closed
     assert PipelineStep.objects.filter(batch=batch, name="visual", status="complete").count() == 2
     resumed = Runtime()
     monkeypatch.setattr(batch_runtime, "ManagedBatchRuntime", lambda *args: resumed)

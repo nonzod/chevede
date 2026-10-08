@@ -24,4 +24,5 @@
 - [Recupero dei job interrotti](2026-10-07-recupero-job-interrotti.md)
 - [Comandi admin dei lotti](2026-10-08-comandi-admin-lotti.md)
 - [Distribuzione automatica dei lotti](2026-10-08-distribuzione-automatica-lotti.md)
+- [Esecuzione co-residente sul profilo GPU](2026-10-08-coresident-runtime.md)
 - [Pulizia dei temporanei dopo l'indicizzazione](2026-10-08-pulizia-temporanei.md)

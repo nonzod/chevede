@@ -2,7 +2,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from django.utils import timezone
@@ -73,12 +73,15 @@ class Runtime:
         return description()
 
 
-def prepared(tmp_path: Path) -> tuple[AnalysisBatch, Video]:
+def prepared(
+    tmp_path: Path, *, strategy: Literal["phased", "coresident"] = "phased"
+) -> tuple[AnalysisBatch, Video]:
     from chevede.core.configuration import ConfigurationPayload
 
     _, original, video, _, scenes = fixture()
     payload = ConfigurationPayload.model_validate(original.run.configuration.payload)
     payload.hardware.gpus = [GpuSnapshot(device_index=3, vram_mib=10000)]
+    payload.hardware.strategy = strategy
     run = AnalysisRun.objects.create(
         name="gpu-run", configuration=get_configuration_snapshot(payload)
     )

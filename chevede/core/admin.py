@@ -18,6 +18,7 @@ from chevede.core.models import (
     ArchiveScan,
     BatchVideo,
     ConfigurationSnapshot,
+    CoresidentValidation,
     Correction,
     HardwareGpu,
     HardwareProfile,
@@ -566,3 +567,24 @@ class CorrectionAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request: HttpRequest, obj: Correction | None = None) -> bool:
         return False
+
+
+@admin.register(CoresidentValidation)
+class CoresidentValidationAdmin(admin.ModelAdmin):
+    list_display = (
+        "snapshot",
+        "gpu_index",
+        "measured_peak_vram_mib",
+        "benchmark_passed",
+        "benchmarked_at",
+        "verified_by",
+    )
+    list_filter = ("benchmark_passed", "gpu_index")
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return request.user.is_superuser
+
+    def has_change_permission(
+        self, request: HttpRequest, obj: CoresidentValidation | None = None
+    ) -> bool:
+        return request.user.is_superuser

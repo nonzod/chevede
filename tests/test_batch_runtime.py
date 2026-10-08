@@ -1,8 +1,9 @@
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 from test_batch_execution import prepared
 from test_gpu_controller import Adapter, Memory
@@ -10,7 +11,7 @@ from test_gpu_controller import Adapter, Memory
 from chevede.adapters.gpu import LocalGpuController, RuntimeRequest
 from chevede.adapters.runtime import AnalysisFailure
 from chevede.core import batch_runtime
-from chevede.core.models import ModelProfileValidation, SystemSetting
+from chevede.core.models import CoresidentValidation, ModelProfileValidation, SystemSetting
 from chevede.core.runtime_factory import model_for_run
 
 
@@ -19,13 +20,27 @@ class DeviceMemory(Memory):
 
 
 def managed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, free: int = 1000
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    free: int = 1000,
+    strategy: Literal["phased", "coresident"] = "phased",
+    validated: bool = True,
 ) -> tuple[batch_runtime.ManagedBatchRuntime, list[str]]:
-    batch, _ = prepared(tmp_path)
+    batch, _ = prepared(tmp_path, strategy=strategy)
     events: list[str] = []
     model = model_for_run(batch.run, "visual")
     user = get_user_model().objects.get(username="reader")
     now = timezone.now()
+    if strategy == "coresident" and validated:
+        CoresidentValidation.objects.create(
+            snapshot=batch.run.configuration,
+            gpu_index=3,
+            measured_peak_vram_mib=1400,
+            benchmark_passed=True,
+            benchmarked_at=now,
+            verified_by=user,
+        )
     ModelProfileValidation.objects.create(
         model=model,
         profile_id=batch.run.configuration.payload["hardware"]["profile_id"],
@@ -52,9 +67,8 @@ def managed(
         events.append("local:start")
         return Adapter(model_id, events)
 
-    local = LocalGpuController(
-        DeviceMemory(free, events), reserve_mib=100, load=load, should_stop=lambda: False
-    )
+    memory = DeviceMemory(free, events)
+    local = LocalGpuController(memory, reserve_mib=100, load=load, should_stop=lambda: False)
     monkeypatch.setattr(
         batch_runtime,
         "local_controller_for_run",
@@ -73,9 +87,13 @@ def managed(
         def start(self) -> None:
             events.append("visual:start")
             self.running = True
+            if strategy == "coresident":
+                memory.free -= 600
 
         def stop(self) -> None:
             events.append("visual:stop")
+            if self.running and strategy == "coresident":
+                memory.free += 600
             self.running = False
 
     monkeypatch.setattr(batch_runtime, "VllmProcess", Process)
@@ -120,3 +138,60 @@ def test_visual_memory_admission_rejects_before_server_start(
     assert error.value.code == "insufficient_gpu_memory"
     assert "visual:start" not in events
     assert events[-3:] == ["visual:stop", "clear", "measure"]
+
+
+@pytest.mark.django_db
+def test_coresident_keeps_visual_running_across_local_units(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runtime, events = managed(tmp_path, monkeypatch, free=1600, strategy="coresident")
+    for role in ["asr", "visual", "asr"]:
+        with runtime.phase(role):
+            events.append(f"unit:{role}")
+    assert events.count("visual:start") == 1
+    assert events.count("local:start") == 2
+    assert "visual:stop" not in events
+    runtime.close()
+    assert events.count("visual:stop") == 1
+    assert events.index("visual:start") < events.index("local:start")
+
+
+@pytest.mark.django_db
+def test_coresident_rejects_combined_memory_shortage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runtime, events = managed(tmp_path, monkeypatch, free=1000, strategy="coresident")
+    with pytest.raises(AnalysisFailure) as error, runtime.phase("asr"):
+        pytest.fail("combined memory admission was skipped")
+    assert error.value.code == "insufficient_gpu_memory"
+    assert "local:start" not in events
+    runtime.close()
+
+
+@pytest.mark.django_db
+def test_coresident_requires_benchmark_for_exact_snapshot_and_gpu(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with pytest.raises(AnalysisFailure) as error:
+        managed(tmp_path, monkeypatch, strategy="coresident", validated=False)
+    assert error.value.code == "coresident_profile_not_validated"
+
+
+@pytest.mark.django_db
+def test_coresident_benchmark_rejects_other_gpu_and_excessive_peak(tmp_path: Path) -> None:
+    batch, _ = prepared(tmp_path, strategy="coresident")
+    user = get_user_model().objects.get(username="reader")
+    evidence = CoresidentValidation(
+        snapshot=batch.run.configuration,
+        gpu_index=4,
+        measured_peak_vram_mib=9000,
+        benchmark_passed=True,
+        benchmarked_at=timezone.now(),
+        verified_by=user,
+    )
+    with pytest.raises(ValidationError):
+        evidence.save()
+    evidence.gpu_index = 3
+    evidence.measured_peak_vram_mib = 10001
+    with pytest.raises(ValidationError):
+        evidence.save()

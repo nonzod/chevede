@@ -6,7 +6,12 @@ from typing import Any
 
 from chevede.adapters.runtime import AnalysisFailure
 from chevede.core.gpu_runtime import local_controller_for_run
-from chevede.core.models import AnalysisBatch, ModelProfileValidation, SystemSetting
+from chevede.core.models import (
+    AnalysisBatch,
+    CoresidentValidation,
+    ModelProfileValidation,
+    SystemSetting,
+)
 from chevede.core.runtime_factory import model_for_run
 from chevede.core.vllm_client import client_for_run
 from chevede.core.vllm_control import VllmBinding, VllmProcess
@@ -14,9 +19,16 @@ from chevede.core.vllm_control import VllmBinding, VllmProcess
 
 class ManagedBatchRuntime:
     def __init__(self, batch: AnalysisBatch, gpu_index: int) -> None:
-        strategy = batch.run.configuration.payload["hardware"]["strategy"]
-        if strategy != "phased":
-            raise AnalysisFailure("coresident_profile_not_supported_yet")
+        self.strategy = batch.run.configuration.payload["hardware"]["strategy"]
+        if (
+            self.strategy == "coresident"
+            and not CoresidentValidation.objects.filter(
+                snapshot_id=batch.run.configuration_id,
+                gpu_index=gpu_index,
+                benchmark_passed=True,
+            ).exists()
+        ):
+            raise AnalysisFailure("coresident_profile_not_validated")
         values = dict(SystemSetting.objects.values_list("key", "value"))
         binding = VllmBinding.model_validate(values["vllm_gpu_bindings"].get(str(gpu_index), {}))
         record = model_for_run(batch.run, "visual")
@@ -46,19 +58,40 @@ class ManagedBatchRuntime:
         )
         self.client = client_for_run(batch.run, "visual", base_url=binding.api_base_url)
 
+    def _start_visual(self) -> None:
+        running = self.visual.inspect()["running"]
+        if not running and self.local.memory.free_mib() < self.visual_vram + self.local.reserve_mib:
+            raise AnalysisFailure("insufficient_gpu_memory")
+        if not running:
+            self.visual.start()
+        if self.local.memory.free_mib() < self.local.reserve_mib:
+            raise AnalysisFailure("insufficient_gpu_memory")
+
+    def close(self) -> None:
+        try:
+            self.visual.stop()
+        finally:
+            self.local.close()
+
     @contextmanager
     def phase(self, role: str) -> Iterator[Any]:
+        if self.strategy == "coresident":
+            if role == "visual":
+                self.local.close()
+                self._start_visual()
+                yield self.client
+            else:
+                self._start_visual()
+                try:
+                    with self.local.unit(self.requests[role]) as adapter:
+                        yield adapter
+                finally:
+                    self.local.close()
+            return
         if role == "visual":
             self.local.close()
             try:
-                if (
-                    not self.visual.inspect()["running"]
-                    and self.local.memory.free_mib() < self.visual_vram + self.local.reserve_mib
-                ):
-                    raise AnalysisFailure("insufficient_gpu_memory")
-                self.visual.start()
-                if self.local.memory.free_mib() < self.local.reserve_mib:
-                    raise AnalysisFailure("insufficient_gpu_memory")
+                self._start_visual()
                 yield self.client
             finally:
                 self.visual.stop()

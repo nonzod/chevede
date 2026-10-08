@@ -418,6 +418,60 @@ class ConfigurationSnapshot(models.Model):
         return self.digest
 
 
+class CoresidentValidation(models.Model):
+    snapshot = models.ForeignKey(
+        ConfigurationSnapshot, on_delete=models.PROTECT, related_name="coresident_validations"
+    )
+    gpu_index = models.PositiveIntegerField("indice GPU")
+    measured_peak_vram_mib = models.PositiveIntegerField(
+        "picco VRAM combinato misurato (MiB)", null=True, blank=True
+    )
+    benchmark_passed = models.BooleanField("benchmark combinato superato", default=False)
+    benchmarked_at = models.DateTimeField("benchmark il", null=True, blank=True)
+    verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True
+    )
+
+    class Meta:
+        verbose_name = "verifica della convivenza GPU"
+        verbose_name_plural = "verifiche della convivenza GPU"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["snapshot", "gpu_index"], name="unique_coresident_validation"
+            ),
+            models.CheckConstraint(
+                condition=Q(benchmark_passed=False)
+                | (
+                    Q(measured_peak_vram_mib__gt=0)
+                    & Q(benchmarked_at__isnull=False)
+                    & Q(verified_by__isnull=False)
+                ),
+                name="coresident_pass_requires_evidence",
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        capacities = {
+            gpu["device_index"]: gpu["vram_mib"]
+            for gpu in self.snapshot.payload["hardware"]["gpus"]
+        }
+        if self.gpu_index not in capacities:
+            raise ValidationError("La GPU non appartiene allo snapshot")
+        if self.benchmark_passed and (
+            self.snapshot.payload["hardware"]["strategy"] != "coresident"
+            or self.measured_peak_vram_mib is None
+            or self.measured_peak_vram_mib > capacities[self.gpu_index]
+            or self.benchmarked_at is None
+            or self.verified_by_id is None
+        ):
+            raise ValidationError("Benchmark combinato non valido per lo snapshot e la GPU")
+
+    def save(self, *args: object, **kwargs: object) -> None:
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+
 class SnapshotModel(models.Model):
     snapshot = models.ForeignKey(
         ConfigurationSnapshot,
