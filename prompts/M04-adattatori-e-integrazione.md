@@ -6,6 +6,14 @@
 
 ## Attività
 
+**2026-10-08:** preparata la [procedura riproducibile](../docs/prove-reali-M04.md)
+per le prove su modelli del registro e profili configurabili. Comandi separati
+esportano evidenze JSON e permettono la prima prova `coresident` non pubblicata
+prima della validazione, con GPU riservata. 221 test con fake passati; nessuna
+prova reale eseguita. Stato locale: GPU visibile, zero modelli registrati e
+`models/` vuota. Preparata anche una [rosa di candidati](../docs/prove-reali-M04-candidati.md).
+Vedi [decisione](../docs/decisions/2026-10-08-prove-reali-m04.md).
+
 **Stato corrente 2026-10-01:** adattatori collegati a `run_batch`, argomenti
 vLLM dal registro e controllo tramite proxy ristretto. Test della sequenza
 locale/vLLM, pulizia dopo errori e memoria insufficiente; suite 167 test passati.
@@ -24,7 +32,7 @@ ai modelli della run e alle misure del profilo. Proxy vLLM e integrazione con
 - [x] Collegare gli adattatori al controllore e generare gli argomenti di avvio vLLM dal registro.
 - [x] Verificare con fake contratti, output validati, errori e sequenza delle fasi, inclusi unload, cache CUDA e controllo VRAM; usare il proxy ristretto per il controllo vLLM.
 - [ ] Verificare segmenti, turni anonimi e descrizioni visive senza attribuire identità o luoghi non verificati.
-- [ ] Preparare prove reali riproducibili per modelli selezionati dal registro e profili configurabili, partendo dalla macchina disponibile.
+- [x] Preparare prove reali riproducibili per modelli selezionati dal registro e profili configurabili, partendo dalla macchina disponibile. Procedura e raccolta evidenze verificate con fake; esecuzione reale pendente.
 - [ ] Raccogliere, quando si eseguono prove reali, tempi, VRAM e qualità come dati del profilo; registrare incompatibilità o memoria insufficiente senza ridurre il supporto previsto per altri hardware.
 - [ ] Provare un primo backup/ripristino di database e fotogrammi; registrare le decisioni in `docs/decisions/`.
 

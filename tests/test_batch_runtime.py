@@ -26,6 +26,7 @@ def managed(
     free: int = 1000,
     strategy: Literal["phased", "coresident"] = "phased",
     validated: bool = True,
+    require_validation: bool = True,
 ) -> tuple[batch_runtime.ManagedBatchRuntime, list[str]]:
     batch, _ = prepared(tmp_path, strategy=strategy)
     events: list[str] = []
@@ -98,7 +99,9 @@ def managed(
 
     monkeypatch.setattr(batch_runtime, "VllmProcess", Process)
     monkeypatch.setattr(batch_runtime, "client_for_run", lambda *args, **kwargs: object())
-    return batch_runtime.ManagedBatchRuntime(batch, 3), events
+    return batch_runtime.ManagedBatchRuntime(
+        batch, 3, require_validation=require_validation
+    ), events
 
 
 @pytest.mark.django_db
@@ -175,6 +178,16 @@ def test_coresident_requires_benchmark_for_exact_snapshot_and_gpu(
     with pytest.raises(AnalysisFailure) as error:
         managed(tmp_path, monkeypatch, strategy="coresident", validated=False)
     assert error.value.code == "coresident_profile_not_validated"
+
+
+@pytest.mark.django_db
+def test_unvalidated_coresident_can_be_loaded_for_exclusive_trial(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runtime, _ = managed(
+        tmp_path, monkeypatch, strategy="coresident", validated=False, require_validation=False
+    )
+    runtime.close()
 
 
 @pytest.mark.django_db

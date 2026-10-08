@@ -18,10 +18,13 @@ from chevede.core.vllm_control import VllmBinding, VllmProcess
 
 
 class ManagedBatchRuntime:
-    def __init__(self, batch: AnalysisBatch, gpu_index: int) -> None:
+    def __init__(
+        self, batch: AnalysisBatch, gpu_index: int, *, require_validation: bool = True
+    ) -> None:
         self.strategy = batch.run.configuration.payload["hardware"]["strategy"]
         if (
             self.strategy == "coresident"
+            and require_validation
             and not CoresidentValidation.objects.filter(
                 snapshot_id=batch.run.configuration_id,
                 gpu_index=gpu_index,

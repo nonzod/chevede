@@ -25,4 +25,5 @@
 - [Comandi admin dei lotti](2026-10-08-comandi-admin-lotti.md)
 - [Distribuzione automatica dei lotti](2026-10-08-distribuzione-automatica-lotti.md)
 - [Esecuzione co-residente sul profilo GPU](2026-10-08-coresident-runtime.md)
+- [Raccolta delle prove reali e collaudo co-residente](2026-10-08-prove-reali-m04.md)
 - [Pulizia dei temporanei dopo l'indicizzazione](2026-10-08-pulizia-temporanei.md)

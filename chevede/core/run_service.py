@@ -12,6 +12,7 @@ from chevede.core.configuration_service import (
 )
 from chevede.core.models import (
     AnalysisRun,
+    CoresidentValidation,
     HardwareProfile,
     ModelRecord,
     PipelineStep,
@@ -68,6 +69,19 @@ def publish_analysis_run(run_id: int) -> AnalysisRun:
         )
         if indexed_video_ids != selected_video_ids:
             raise ValidationError("Tutti i video della run devono essere indicizzati")
+        if run.configuration.payload["hardware"]["strategy"] == "coresident":
+            used_gpus = set(run.batches.values_list("gpu_index", flat=True))
+            validated_gpus = set(
+                CoresidentValidation.objects.filter(
+                    snapshot=run.configuration,
+                    gpu_index__in=used_gpus,
+                    benchmark_passed=True,
+                ).values_list("gpu_index", flat=True)
+            )
+            if not used_gpus or used_gpus != validated_gpus:
+                raise ValidationError(
+                    "La prova co-residente richiede benchmark approvati per le GPU usate"
+                )
         AnalysisRun.objects.filter(published=True).exclude(pk=run.pk).update(
             published=False, published_at=None
         )
