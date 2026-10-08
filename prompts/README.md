@@ -3,11 +3,12 @@
 ## Punto di ripartenza
 
 - **Ultimo aggiornamento:** 2026-10-08.
-- **Obiettivo raggiunto:** misurato il VLM 6 su GPU 0 durante avvio e richiesta reale: 178 campioni a 500 ms, 949 MiB iniziali, 8835 MiB di picco, delta 7886 MiB. Richiesta `VisualDescription` valida in 3,52 s con 1024 token; con 256 token si è verificato `invalid_structured_output`.
-- **Registrazione:** `ModelProfileValidation` 4 per modello 6 e profilo 1 contiene 7886 MiB; `benchmark_passed=False`, `enabled=False`, licenza non revisionata. vLLM fermato, nessuna run pubblicata. [Evidenze e limiti](../docs/prove-reali-M04-esiti-2026-10-08.md#misura-campionata-del-vlm-6).
-- **Verifiche:** 224 test PostgreSQL, `ruff check`, `ruff format --check` e `mypy` superati in questa sessione. ASR, diarizzazione ed embedding hanno già delta VRAM nel profilo 1. Backup ripristinato con 1.794 scene e fotogrammi integri; caso parlato M00 7 confermato dal committente all'ascolto.
-- **Stato milestone:** M01–M03 funzionalmente complete; M00 e M04–M08 aperte. La misura VLM riguarda una richiesta isolata, non certifica qualità del campione, memoria del lotto o convivenza chat/ingestione.
-- **Prossimo passo:** classificare all'ascolto parlato difficile, musica e interviste per chiudere M00. Poi revisionare licenze e descrizioni visive del campione; preparare una run `phased` non pubblicata secondo la [procedura M04](../docs/prove-reali-M04.md).
+- **Obiettivo raggiunto:** pronto il percorso di prova `phased` con modelli misurati ma inattivi: `create_phased_trial_run`, campo `trial`, comando GPU isolato `run_phased_trial` e blocco della pubblicazione finché i modelli non sono abilitati. [Decisione](../docs/decisions/2026-10-08-prova-phased-senza-attivazione.md) e [procedura](../docs/prove-reali-M04.md).
+- **Licenze:** metadati dichiarati delle revisioni importate verificati e [documentati](../docs/prove-reali-M04-licenze-2026-10-08.md). L'approvazione amministrativa nel DB resta pendente.
+- **Verifiche:** 228 test PostgreSQL, `ruff check .`, `ruff format --check .`, `mypy .`, controllo migrazioni superati; migrazione `core.0021_analysisrun_trial` applicata. Immagini web/GPU aggiornate e comando GPU visibile. Nessuna run reale creata o pubblicata.
+- **Stato precedente utile:** ASR, diarizzazione, embedding e VLM 6 hanno delta VRAM misurati sul profilo 1, ma `benchmark_passed=False` ed `enabled=False`. Il VLM 6 ha prodotto un JSON valido e due errori qualitativi; [evidenze e limiti](../docs/prove-reali-M04-esiti-2026-10-08.md). Il backup ripristinato e il caso parlato 7 sono già verificati.
+- **Stato milestone:** M01–M03 funzionalmente complete; M00 e M04–M08 aperte. M00 richiede ancora ascolto per classificare parlato difficile, musica e interviste. M04 richiede revisione qualitativa, approvazione licenze e lotto reale.
+- **Prossimo passo concreto:** creare un `PromptVersion` visivo, poi una run `phased` non pubblicata sui video del campione con i record 2/4/1/6; preprocessare, costruire ed eseguire il lotto con `run_phased_trial`, esportare evidenze e valutare qualità, tempi e picco VRAM. Non segnare il benchmark superato prima della revisione.
 
 ## Fonti e perimetro
 

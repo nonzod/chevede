@@ -35,19 +35,23 @@ class ManagedBatchRuntime:
         values = dict(SystemSetting.objects.values_list("key", "value"))
         binding = VllmBinding.model_validate(values["vllm_gpu_bindings"].get(str(gpu_index), {}))
         record = model_for_run(batch.run, "visual")
-        validation = ModelProfileValidation.objects.filter(
+        candidates = ModelProfileValidation.objects.filter(
             model=record,
             profile_id=batch.run.configuration.payload["hardware"]["profile_id"],
-            enabled=True,
-            benchmark_passed=True,
             measured_vram_mib__isnull=False,
-        ).first()
+        )
+        if require_validation:
+            candidates = candidates.filter(enabled=True, benchmark_passed=True)
+        validation = candidates.first()
         if validation is None:
             raise AnalysisFailure("model_profile_not_validated")
         self.visual_vram = validation.measured_vram_mib
         self.batch = batch
         self.local, self.requests = local_controller_for_run(
-            batch.run, gpu_index, should_stop=lambda: False
+            batch.run,
+            gpu_index,
+            should_stop=lambda: False,
+            require_validation=require_validation,
         )
         self.device = self.local.memory.device  # type: ignore[attr-defined]
         self.visual = VllmProcess(

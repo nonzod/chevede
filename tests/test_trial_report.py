@@ -56,7 +56,9 @@ def test_trial_report_exports_snapshot_outputs_and_step_outcomes(tmp_path: Path)
     assert len(evidence["scenes"]) == report["videos"][0]["scenes"]
     assert len(evidence["transcript_segments"]) == report["videos"][0]["segments"]
     assert all(scene["video_id"] == video.pk for scene in evidence["scenes"])
-    assert all(scene["description"] and scene["structured_description"] for scene in evidence["scenes"])
+    assert all(
+        scene["description"] and scene["structured_description"] for scene in evidence["scenes"]
+    )
     assert all(
         segment["text"] and segment["start_ms"] < segment["end_ms"]
         for segment in evidence["transcript_segments"]

@@ -27,6 +27,7 @@ def build_configuration_payload(
     *,
     model_records: Mapping[str, ModelRecord],
     prompt_versions: Mapping[str, PromptVersion],
+    require_enabled: bool = True,
 ) -> ConfigurationPayload:
     if profile.pk is None:
         raise ValueError("Il profilo hardware deve essere salvato")
@@ -35,10 +36,15 @@ def build_configuration_payload(
         if selected.pk is None:
             raise ValidationError(f"Il modello {key} non è registrato")
         record = ModelRecord.objects.get(pk=selected.pk)
-        if not ModelProfileValidation.objects.filter(
-            model=record, profile=profile, enabled=True
-        ).exists():
+        validation = ModelProfileValidation.objects.filter(model=record, profile=profile)
+        if not validation.exists():
+            if require_enabled:
+                raise ValidationError(f"Il modello {key} non è abilitato sul profilo")
+            raise ValidationError(f"Il modello {key} non ha una verifica sul profilo")
+        if require_enabled and not validation.filter(enabled=True).exists():
             raise ValidationError(f"Il modello {key} non è abilitato sul profilo")
+        if not require_enabled and not validation.filter(measured_vram_mib__isnull=False).exists():
+            raise ValidationError(f"Il modello {key} non ha una misura VRAM sul profilo")
         models[key] = ModelSnapshot(
             record_id=record.pk,
             revision=record.revision,

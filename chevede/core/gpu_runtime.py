@@ -15,6 +15,7 @@ def local_controller_for_run(
     gpu_index: int,
     *,
     should_stop: Callable[[], bool],
+    require_validation: bool = True,
 ) -> tuple[LocalGpuController, dict[str, RuntimeRequest]]:
     payload = ConfigurationPayload.model_validate(run.configuration.payload)
     if gpu_index not in {gpu.device_index for gpu in payload.hardware.gpus}:
@@ -26,13 +27,14 @@ def local_controller_for_run(
         record = model_for_run(run, role)
         if record.runtime == "vllm":
             continue
-        validation = ModelProfileValidation.objects.filter(
+        candidates = ModelProfileValidation.objects.filter(
             model=record,
             profile_id=payload.hardware.profile_id,
-            enabled=True,
-            benchmark_passed=True,
             measured_vram_mib__isnull=False,
-        ).first()
+        )
+        if require_validation:
+            candidates = candidates.filter(enabled=True, benchmark_passed=True)
+        validation = candidates.first()
         if validation is None:
             raise AnalysisFailure("model_profile_not_validated")
         requests[role] = RuntimeRequest(record.pk, validation.measured_vram_mib)

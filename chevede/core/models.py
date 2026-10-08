@@ -661,6 +661,7 @@ class AnalysisRun(models.Model):
         FAILED = "failed", "Errore"
 
     name = models.CharField("nome", max_length=200)
+    trial = models.BooleanField("prova non validata", default=False, editable=False)
     configuration = models.ForeignKey(
         ConfigurationSnapshot,
         on_delete=models.PROTECT,

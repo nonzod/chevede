@@ -27,5 +27,6 @@
 - [Distribuzione automatica dei lotti](2026-10-08-distribuzione-automatica-lotti.md)
 - [Esecuzione co-residente sul profilo GPU](2026-10-08-coresident-runtime.md)
 - [Raccolta delle prove reali e collaudo co-residente](2026-10-08-prove-reali-m04.md)
+- [Prova `phased` prima dell'attivazione](2026-10-08-prova-phased-senza-attivazione.md)
 - [Prova di backup e ripristino](2026-10-08-prova-backup-ripristino.md)
 - [Pulizia dei temporanei dopo l'indicizzazione](2026-10-08-pulizia-temporanei.md)

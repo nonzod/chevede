@@ -6,6 +6,15 @@
 
 ## Attività
 
+**Preparazione prova `phased` 2026-10-08:** risolto il ciclo fra benchmark
+e attivazione: una run `trial` non pubblicata può usare modelli con VRAM
+misurata ma ancora inattivi, e `run_phased_trial` esegue il lotto con una sola
+GPU visibile. La pubblicazione della run di prova richiede poi l'abilitazione
+dei modelli. [Decisione](../docs/decisions/2026-10-08-prova-phased-senza-attivazione.md)
+e [procedura](../docs/prove-reali-M04.md). Le licenze dichiarate sulle
+[revisioni importate](../docs/prove-reali-M04-licenze-2026-10-08.md) coincidono
+con il registro; revisione amministrativa e prova del lotto restano aperte.
+
 **Misura VLM 2026-10-08:** prova reale isolata del record 6 sul profilo 1:
 178 campioni GPU a 500 ms, baseline 949 MiB, picco 8835 MiB, delta 7886 MiB;
 richiesta JSON valida in 3,52 s con 1024 token. Il delta è nel DB, mentre
@@ -56,6 +65,7 @@ ai modelli della run e alle misure del profilo. Proxy vLLM e integrazione con
 - [ ] Raccogliere, quando si eseguono prove reali, tempi, VRAM e qualità come dati del profilo; registrare incompatibilità o memoria insufficiente senza ridurre il supporto previsto per altri hardware.
 - [x] Registrare sul profilo 1 i delta VRAM osservati per ASR, diarizzazione ed embedding, mantenendo le verifiche non abilitate e il benchmark non superato; qualità e picchi rappresentativi ancora da valutare.
 - [x] Campionare il picco VRAM del VLM 6 su una richiesta reale e registrare il delta sul profilo 1 senza abilitarlo; la prova del lotto resta aperta.
+- [x] Preparare un percorso di prova `phased` per modelli misurati ma inattivi, con esecuzione isolata e pubblicazione bloccata fino all'attivazione; test con fake, lotto reale da eseguire.
 - [x] Provare un primo backup/ripristino di database e fotogrammi; registrare le decisioni in `docs/decisions/`. [Prova isolata del 2026-10-08](../docs/decisions/2026-10-08-prova-backup-ripristino.md): 1.794 fotogrammi e conteggi DB verificati.
 
 ## Domande da fare qui

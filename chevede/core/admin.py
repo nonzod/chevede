@@ -384,7 +384,7 @@ class VideoAdmin(admin.ModelAdmin):
 class AnalysisRunAdmin(admin.ModelAdmin):
     list_display = ("name", "status", "published", "created_at")
     list_filter = ("status", "published")
-    readonly_fields = ("status", "published", "published_at", "created_by", "created_at")
+    readonly_fields = ("status", "trial", "published", "published_at", "created_by", "created_at")
     actions = ("publish_selected",)
 
     def has_add_permission(self, request: HttpRequest) -> bool:

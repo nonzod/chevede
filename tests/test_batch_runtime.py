@@ -27,6 +27,7 @@ def managed(
     strategy: Literal["phased", "coresident"] = "phased",
     validated: bool = True,
     require_validation: bool = True,
+    model_validated: bool = True,
 ) -> tuple[batch_runtime.ManagedBatchRuntime, list[str]]:
     batch, _ = prepared(tmp_path, strategy=strategy)
     events: list[str] = []
@@ -46,13 +47,13 @@ def managed(
         model=model,
         profile_id=batch.run.configuration.payload["hardware"]["profile_id"],
         measured_vram_mib=600,
-        benchmark_passed=True,
-        benchmarked_at=now,
-        enabled=True,
-        activated_by=user,
-        activated_at=now,
-        license_reviewed_by=user,
-        license_reviewed_at=now,
+        benchmark_passed=model_validated,
+        benchmarked_at=now if model_validated else None,
+        enabled=model_validated,
+        activated_by=user if model_validated else None,
+        activated_at=now if model_validated else None,
+        license_reviewed_by=user if model_validated else None,
+        license_reviewed_at=now if model_validated else None,
     )
     setting = SystemSetting.objects.get(key="vllm_gpu_bindings")
     setting.value = {
@@ -185,9 +186,23 @@ def test_unvalidated_coresident_can_be_loaded_for_exclusive_trial(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     runtime, _ = managed(
-        tmp_path, monkeypatch, strategy="coresident", validated=False, require_validation=False
+        tmp_path,
+        monkeypatch,
+        strategy="coresident",
+        validated=False,
+        require_validation=False,
+        model_validated=False,
     )
     runtime.close()
+
+
+@pytest.mark.django_db
+def test_inactive_measured_model_is_rejected_outside_trial(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with pytest.raises(AnalysisFailure) as error:
+        managed(tmp_path, monkeypatch, model_validated=False)
+    assert error.value.code == "model_profile_not_validated"
 
 
 @pytest.mark.django_db

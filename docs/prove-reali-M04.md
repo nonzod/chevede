@@ -16,11 +16,14 @@ modelli, licenze e ordine di valutazione.
 2. Registrare o importare i modelli locali e un profilo hardware con le GPU
    realmente disponibili. Verificare revisione, checksum e licenza nel
    registro. Il percorso dei modelli deve essere accessibile nei container.
-3. Verificare singolarmente i modelli sul profilo e registrare in admin esito,
-   data e VRAM misurata prima di abilitarli. Preparare vLLM e il worker della
+3. Misurare singolarmente la VRAM dei modelli sul profilo e registrarla senza
+   segnare il benchmark come superato. Preparare vLLM e il worker della
    GPU seguendo la [procedura dei lotti](decisions/2026-10-01-esecuzione-lotti-e-proxy.md#preparazione-di-una-prova-reale).
-4. Creare una nuova run non pubblicata con i modelli, i prompt e i video del
-   campione. Annotare ID della run, hash dello snapshot e commit del codice.
+4. Per la prima prova `phased`, usare `create_phased_trial_run` da Django shell
+   con i quattro record del profilo, un `PromptVersion` visivo e i video del
+   campione. La funzione richiede una `ModelProfileValidation` per ogni
+   modello, ma non modelli già abilitati. Annotare ID della run, hash dello
+   snapshot e commit del codice.
    Ogni variazione di modello, prompt, soglia o strategia richiede una nuova
    run: non modificare lo snapshot durante la prova.
 
@@ -36,11 +39,20 @@ git rev-parse HEAD > "$REPORT_DIR/commit.txt"
 nvidia-smi -i "$GPU_INDEX" --query-gpu=timestamp,index,memory.used,memory.total,utilization.gpu --format=csv,noheader,nounits --loop-ms "$SAMPLE_MS" > "$REPORT_DIR/gpu.csv"
 ```
 
-Avviare il campionamento in un terminale dedicato, poi accodare il lotto
-pronto dall'admin o con `docker compose exec web python manage.py
-run_analysis_batch BATCH_ID --gpu-index GPU_INDEX`. Se il dispatcher lo ha
-già accodato, usare quel job senza crearne un secondo. Al termine del lotto
-fermare `nvidia-smi` e acquisire il rapporto:
+Avviare il campionamento in un terminale dedicato. Per la prova iniziale
+`phased`, eseguire preprocessing e costruzione del lotto sulla run di prova,
+quindi fermare i worker ordinari e usare il comando isolato con una sola GPU
+visibile:
+
+```bash
+docker compose stop worker-cpu worker-gpu
+docker compose --profile gpu run --rm --no-deps -e CUDA_VISIBLE_DEVICES="$GPU_INDEX" worker-gpu python manage.py run_phased_trial "$BATCH_ID" --gpu-index "$GPU_INDEX"
+```
+
+Il comando richiede un lotto in attesa di una run di prova non pubblicata,
+non abilita modelli e non crea verifiche positive. Per run ordinarie con
+modelli già attivati, accodare il lotto dall'admin o con `run_analysis_batch`.
+Al termine fermare `nvidia-smi` e acquisire il rapporto:
 
 ```bash
 docker compose exec -T web python manage.py export_trial_report "$RUN_ID" --include-evidence > "$REPORT_DIR/report.json"
