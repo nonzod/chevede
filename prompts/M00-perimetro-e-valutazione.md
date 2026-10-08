@@ -30,6 +30,14 @@ estratta in `/tmp/chevede-boris-60-90.ogg`: «Tu la firmi senza date» a
 00:02–00:04 della clip, pari a circa 1:02–1:04 del video originale. Il caso 7
 è un atteso reale, ancora non eseguito sulla ricerca.
 
+**Consegna ascolto 2026-10-08:** preparati e verificati con `ffprobe` cinque
+brevi estratti locali (compresa la clip Boris già confermata). La scheda in
+`demo/README.md` riporta percorsi, tempi originali e categorie da controllare.
+L'attività sul campione resta aperta fino alla classificazione uditiva di
+parlato difficile, musica, silenzi e interviste; lo sviluppo prepara gli
+estratti, il committente conferma ciò che si sente e indica eventuali esempi
+mancanti. Il caso parlato 7 soddisfa già il requisito della frase verificata.
+
 **Avanzamento 2026-09-30:** nove video censiti senza errori; cinque casi
 forniti dal committente e uno di catalogo aggiunto su sua delega. Criteri
 di pertinenza e successo definiti in `demo/prompts/casi.md`; mare valido

@@ -59,7 +59,28 @@ la clip estratta dura circa 30 secondi. I tempi indicati sulla clip vanno
 quindi sommati a 1:00 per ottenere quelli del file originale.
 
 **Verifica ancora necessaria:** ascoltare porzioni del campione e annotare
-per file intervalli di parlato difficile, musica, silenzio e interviste;
-aggiungere in `prompts/casi.md` almeno una domanda con una frase pronunciata
-verificata all'ascolto, file e minuto attesi. Il caso sul canto non vale come
-prova di ricerca nelle trascrizioni.
+per file intervalli di parlato difficile, musica, silenzio e interviste.
+Il caso 7 fornisce già una frase pronunciata confermata all'ascolto; la
+ricerca non è ancora stata eseguita. Il caso sul canto non vale come prova
+di ricerca nelle trascrizioni.
+
+### Scheda per completare l'ascolto M00
+
+Gli estratti seguenti sono stati creati il 2026-10-08 con `ffmpeg`, solo in
+`/tmp`, senza alterare i video. `ffprobe` ne conferma la durata indicata.
+I nomi e i casi di valutazione suggeriscono cosa controllare, ma non
+costituiscono una classificazione uditiva.
+
+| Estratto locale | Posizione nel video | Durata | Da verificare ascoltando |
+|---|---|---:|---|
+| `/tmp/chevede-m00-capitano-40-75.ogg` | `capitano_canta.mp4`, 0:40–1:15 | 35 s | Voce che canta attorno a 0:49; eventuale musica riprodotta, voce coperta o più interlocutori. |
+| `/tmp/chevede-boris-60-90.ogg` | `boris2_anello_del_conte.webm`, 1:00–1:30 | 30 s | Frase del caso 7 già confermata; eventuale parlato difficile o sovrapposto. |
+| `/tmp/chevede-m00-boris-600-630.ogg` | `boris2_anello_del_conte.webm`, 10:00–10:30 | 30 s | Eventuali turni di parola o musica. |
+| `/tmp/chevede-m00-film-3500-3530.ogg` | film, 58:20–58:50 | 30 s | Intervallo sotto soglia 58:38,53–58:42,28 rilevato da `silencedetect`; verificare se è davvero silenzio e se vi sono dialoghi o musica. |
+| `/tmp/chevede-m00-arrampicata-0-10.ogg` | `arrampicata.mp4`, 0:00–0:10 | 10 s | Intervallo sotto soglia 0:01,33–0:02,84; verificare se è davvero silenzio. |
+
+Per ricreare un estratto mancante: `ffmpeg -ss INIZIO_IN_SECONDI -t DURATA_IN_SECONDI -i demo/video/NOME_FILE -vn -c:a libopus -b:a 64k /tmp/NOME_ESTRATTO.ogg`.
+Annotare il file, l'intervallo originale e ciò che si sente per ogni categoria;
+se una categoria manca in questi estratti, ascoltare altre porzioni del
+campione o aggiungere un video concordato. Non segnare completata la prima
+attività di M00 finché la copertura non è stata confermata.
