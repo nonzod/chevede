@@ -28,6 +28,13 @@ def build_batch(run_id: int) -> int | None:
     return batch.pk if batch is not None else None
 
 
+@app.task(queue=CPU_QUEUE)
+def build_ready_batches(timestamp: int = 0) -> list[int]:
+    from chevede.jobs.dispatching import dispatch_ready_batches
+
+    return dispatch_ready_batches()
+
+
 def enqueue_build_batch(run_id: int) -> int:
     if isinstance(run_id, bool) or run_id <= 0:
         raise ValueError("L'ID della run deve essere positivo")

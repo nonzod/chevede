@@ -21,6 +21,16 @@ class SettingDefinition:
 
 CATALOG: tuple[SettingDefinition, ...] = (
     SettingDefinition(
+        "batch_dispatch_cron",
+        "string",
+        "*/2 * * * *",
+        "worker_restart",
+        validation={"min_length": 5},
+    ),
+    SettingDefinition(
+        "batch_dispatch_limit", "integer", 100, "immediate", validation={"minimum": 1}
+    ),
+    SettingDefinition(
         "worker_heartbeat_interval_seconds",
         "integer",
         10,

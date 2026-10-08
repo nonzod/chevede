@@ -6,6 +6,12 @@
 
 ## Attività
 
+**2026-10-08:** assegnazione automatica periodica dei lotti pronta. Creazione,
+assegnazione GPU e accodamento atomici; carico stimato per durata e rispetto di
+stop/sospensione. 198 test passati, inclusi dispatcher concorrenti, rollback e
+GPU con capacità diverse o insufficienti.
+Vedi [decisione](../docs/decisions/2026-10-08-distribuzione-automatica-lotti.md).
+
 **Ulteriore avanzamento 2026-10-07:** errori di inizializzazione/uscita del
 controllore persistiti, retry transitori limitati e accodamento atomico con la
 transazione Django anche dal worker. Stop/sospensione prima del caricamento e
@@ -43,7 +49,7 @@ La prima attività resta incompleta: mancano assegnazione GPU e `run_batch`.
 - [x] Eseguire audio (ASR → diarizzazione → blocchi), embedding trascrizioni, visiva, embedding descrizioni e indicizzazione, salvando segmenti e blocchi distinti.
 - [ ] Applicare strategia da profilo: `phased` come default; `coresident` abilitabile soltanto dopo misure favorevoli.
 - [x] Pilotare vLLM tramite proxy limitato a start/stop/inspect; verificare unload e VRAM fra le fasi (test con fake; prova reale pendente).
-- [ ] Accodare automaticamente i lotti pronti e gestire gli errori di inizializzazione/uscita del controllore.
+- [x] Accodare automaticamente i lotti pronti e gestire gli errori di inizializzazione/uscita del controllore.
 - [ ] Gestire stop ai confini delle unità, ripresa, errori parziali, retry transitori con backoff e `retry_stalled_jobs` su `maintenance`.
 - [ ] Pulire audio e temporanei secondo configurazione, preservando i fotogrammi.
 
