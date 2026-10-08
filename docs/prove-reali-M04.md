@@ -36,7 +36,7 @@ prodotto.
 
 ```bash
 git rev-parse HEAD > "$REPORT_DIR/commit.txt"
-nvidia-smi -i "$GPU_INDEX" --query-gpu=timestamp,index,memory.used,memory.total,utilization.gpu --format=csv,noheader,nounits --loop-ms "$SAMPLE_MS" > "$REPORT_DIR/gpu.csv"
+nvidia-smi -i "$GPU_INDEX" --query-gpu=timestamp,index,memory.used,memory.total,utilization.gpu --format=csv,noheader,nounits -lms "$SAMPLE_MS" > "$REPORT_DIR/gpu.csv"
 ```
 
 Avviare il campionamento in un terminale dedicato. Per la prova iniziale

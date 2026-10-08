@@ -6,6 +6,12 @@
 
 ## Attività
 
+**Prima prova `phased` 2026-10-08:** run 4 non pubblicata, lotto 1 sui sette
+clip brevi completato `with_errors`: audio ed embedding trascrizioni riusciti,
+2 descrizioni visive su 14 scene, 7 unità rifiutate per JSON incompleto.
+Campionati durata e picco VRAM; il modello visivo richiede un nuovo esperimento
+con prompt e impostazioni versionati. [Esiti e ripresa](../docs/prove-reali-M04-phased-2026-10-08.md).
+
 **Preparazione prova `phased` 2026-10-08:** risolto il ciclo fra benchmark
 e attivazione: una run `trial` non pubblicata può usare modelli con VRAM
 misurata ma ancora inattivi, e `run_phased_trial` esegue il lotto con una sola
@@ -66,6 +72,8 @@ ai modelli della run e alle misure del profilo. Proxy vLLM e integrazione con
 - [x] Registrare sul profilo 1 i delta VRAM osservati per ASR, diarizzazione ed embedding, mantenendo le verifiche non abilitate e il benchmark non superato; qualità e picchi rappresentativi ancora da valutare.
 - [x] Campionare il picco VRAM del VLM 6 su una richiesta reale e registrare il delta sul profilo 1 senza abilitarlo; la prova del lotto resta aperta.
 - [x] Preparare un percorso di prova `phased` per modelli misurati ma inattivi, con esecuzione isolata e pubblicazione bloccata fino all'attivazione; test con fake, lotto reale da eseguire.
+  - [x] Eseguire il primo lotto breve non pubblicato e conservare rapporto e campionamento GPU; esito con errori visivi documentato.
+  - [ ] Riprovare il VLM con nuovo snapshot immutabile, poi completare la revisione qualitativa e i video lunghi.
 - [x] Provare un primo backup/ripristino di database e fotogrammi; registrare le decisioni in `docs/decisions/`. [Prova isolata del 2026-10-08](../docs/decisions/2026-10-08-prova-backup-ripristino.md): 1.794 fotogrammi e conteggi DB verificati.
 
 ## Domande da fare qui
