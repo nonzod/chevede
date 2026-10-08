@@ -3,14 +3,12 @@
 ## Punto di ripartenza
 
 - **Ultimo aggiornamento:** 2026-10-08.
-- **Obiettivo di questa sessione:** confermato e corretto con il committente il primo caso parlato M00: «Tu la firmi senza date», circa 1:02–1:04 del video originale. [Caso 7](../demo/prompts/casi.md).
-- **Implementato:** preprocessing, runtime offline, lotti GPU riprendibili, proxy vLLM ristretto, ricerca ibrida e chat persistente; rapporto JSON con evidenze. Inventario tecnico audio dei nove video in [demo/README.md](../demo/README.md).
-- **Verificato:** dump PostgreSQL ripristinato in container isolato: 1.794 scene, 10 video, 3 run e 79 migrazioni identici all'origine; tutti i 1.794 fotogrammi referenziati presenti e uguali per SHA-256. Suite finale precedente: 224 test PostgreSQL, `ruff`, formattazione e `mypy` superati. Il committente ha ascoltato la clip 1:00–1:30 di `boris2_anello_del_conte.webm` e corretto l'ASR «senza data» in «senza date» a 00:02–00:04 della clip, cioè circa 1:02–1:04 del file originale. `ffprobe`: originale 23:08,86, clip 30,01 s.
-- **Stato del prodotto:** migrazione `0020` applicata; record VLM 6 configurato per GPU 0 (`0.8`, 4096 token, una sequenza). Container di prova fermato; modelli non attivati e nessuna run reale pubblicata. La convivenza chat/ingestione resta incompleta.
-- **Milestone in corso:** M00, M04, M05, M06, M07 e M08. M01–M03 hanno soddisfatto i criteri funzionali. Nessuna nuova milestone dichiarata completata.
-- **Prossima azione:** annotare parlato difficile, musica e interviste nel campione per chiudere M00; poi registrare licenze e misure dei modelli/profili in admin e avviare una run `phased` non pubblicata secondo la [procedura M04](../docs/prove-reali-M04.md).
-- **Verifiche pendenti:** classificazione audio del resto del campione; qualità sull'intero campione, benchmark e attivazione modelli, run completa, `coresident`, ricalcolo embedding, backup operativo durevole e ricerca. Il caso parlato 7 non è ancora eseguito sulla ricerca; il canto richiede una componente specifica.
-- **Riferimenti:** [runtime/ricerca/chat](../docs/decisions/2026-09-30-ricerca-chat-runtime.md), [controllore e lotti](../docs/decisions/2026-10-01-controllore-locale-e-lotti.md), [persistenza analisi](../docs/decisions/2026-10-01-persistenza-analisi.md).
+- **Obiettivo raggiunto in questa sessione:** registrati nel DB, sul profilo hardware 1, i delta VRAM delle prove reali per BGE-M3 (modello 1: 2419 MiB), faster-whisper-large-v3 (modello 2: 4454 MiB) e pyannote Community-1 (modello 4: 2333 MiB). Le tre verifiche restano `benchmark_passed=False` e `enabled=False`; nessuna attivazione o run pubblicata.
+- **Evidenza:** misure e limiti in [esiti M04](../docs/prove-reali-M04-esiti-2026-10-08.md); lettura ORM delle tre verifiche dopo l'inserimento riuscita. Nessun codice applicativo modificato. Suite finale: 224 test PostgreSQL, `ruff check`, `ruff format --check` e `mypy` superati.
+- **Stato già verificato:** dump PostgreSQL ripristinato in container isolato con 1.794 scene, 10 video, 3 run, 79 migrazioni e 1.794 fotogrammi integri per SHA-256. Caso parlato M00 7 confermato all'ascolto dal committente: «Tu la firmi senza date» a circa 1:02–1:04 di `boris2_anello_del_conte.webm`.
+- **Milestone:** M01–M03 funzionalmente complete; M00, M04–M08 ancora aperte. Modelli e profilo non approvati; VLM 6 ha prodotto JSON reale, ma qualità e picco VRAM non sono certificati. La convivenza chat/ingestione è incompleta.
+- **Prossimo passo concreto:** classificare all'ascolto parlato difficile, musica e interviste nel campione per chiudere M00. Per M04, revisionare qualità e licenze, misurare il picco VRAM del VLM 6 e solo dopo valutare l'abilitazione per una run `phased` non pubblicata secondo la [procedura](../docs/prove-reali-M04.md).
+- **Verifiche pendenti:** copertura audio del resto del campione; qualità su tutto il campione e ricerca del caso parlato 7; benchmark rappresentativi, run completa, `coresident`, ricalcolo embedding e backup operativo durevole. L'assenza di ascolto non va sostituita con inferenze da `ffprobe` o ASR.
 
 ## Fonti e perimetro
 

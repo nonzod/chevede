@@ -32,6 +32,13 @@ non una capacità certificata o un limite superiore assoluto.
 | pyannote Community-1, CUDA | 10 turni, etichette anonime `Voce 1` | 16,93 s | 1312 / 3645 / 2333 MiB |
 | BGE-M3, CUDA | 1 vettore di 1024 dimensioni | 17,78 s | 1079 / 3498 / 2419 MiB |
 
+Le tre misure **delta VRAM** sono state registrate il 2026-10-08 nelle
+verifiche dei modelli 2, 4 e 1 sul profilo hardware 1, rispettivamente
+4454, 2333 e 2419 MiB. I record restano con `benchmark_passed=False` e
+`enabled=False`: un singolo campionamento non certifica il fabbisogno massimo
+né la qualità degli output. La revisione amministrativa delle licenze resta
+pendente.
+
 BGE-M3 ha prodotto un vettore di 1024 dimensioni anche nel container web su
 CPU. I tempi includono l'avvio del container e il caricamento del modello;
 non misurano throughput a regime. Non è stata ancora revisionata la fedeltà
