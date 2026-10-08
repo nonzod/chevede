@@ -18,6 +18,13 @@ aperta: i metadati non attestano parlato difficile, musica o interviste e
 non sostituiscono l'ascolto. Manca anche un atteso su parole pronunciate
 verificato all'ascolto in `demo/prompts/casi.md`.
 
+**Preparazione ascolto 2026-10-08:** trascritti automaticamente 30 secondi di
+`boris2_anello_del_conte.webm` con faster-whisper e VAD, usando il modello
+locale già provato in M04. Registrato in `demo/prompts/casi.md` un candidato
+parlato a 1:03–1:05. Resta non valutabile finché l'ascolto non conferma
+testo e tempo; serve ancora classificare parlato difficile, musica e
+interviste nel campione.
+
 **Avanzamento 2026-09-30:** nove video censiti senza errori; cinque casi
 forniti dal committente e uno di catalogo aggiunto su sua delega. Criteri
 di pertinenza e successo definiti in `demo/prompts/casi.md`; mare valido

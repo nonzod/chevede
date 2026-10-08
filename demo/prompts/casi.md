@@ -106,3 +106,11 @@ Se non ci sono difficoltà particolari, puoi lasciare il campo vuoto.
 - Risultati da escludere e motivo: Gli altri titoli del campione.
 - Tolleranza sul minuto: Non applicabile; domanda sul video intero.
 - Origine: Caso aggiunto dallo sviluppo su delega del committente.
+
+## Candidato parlato — da verificare all'ascolto, non valutabile
+
+- Domanda proposta: In quale video si dice «Tu la firmi senza data»?
+- Fonte: parlato.
+- Risultato candidato dal solo ASR: titolo di catalogo «Boris _ 1.2： L'anello del conte [NsYW3z1ZLf4]», file `boris2_anello_del_conte.webm`, percorso `/archives/boris2_anello_del_conte.webm`, minuto 1:03–1:05.
+- Evidenza: faster-whisper locale con VAD, modello del registro 2, sulla clip 1:00–1:30; segmento restituito 63,04–64,84 s.
+- Stato: trascrizione automatica non verificata all'ascolto. Confermare parole e tempi prima di trasformare questa bozza in un caso di valutazione; non conteggiarla fra i casi eseguiti.

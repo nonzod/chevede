@@ -46,6 +46,15 @@ rilevati intervalli sotto soglia, per esempio 1,33–2,84 s in
 il livello del segnale: non dimostra assenza di voce né identifica musica o
 interviste. Il resto dei video lunghi non è stato esaminato con questo filtro.
 
+**Bozza per la verifica del parlato — 2026-10-08:** faster-whisper locale con
+VAD ha restituito «Tu la firmi senza data» a 1:03–1:05 in
+`boris2_anello_del_conte.webm`. Il relativo caso candidato è in
+[`prompts/casi.md`](prompts/casi.md) e non entra ancora nella valutazione.
+Per ascoltare il tratto, estrarre 1:00–1:30 con
+`ffmpeg -ss 60 -t 30 -i demo/video/boris2_anello_del_conte.webm -vn /tmp/chevede-boris-60-90.wav`
+e riprodurre `/tmp/chevede-boris-60-90.wav`. La trascrizione automatica non
+prova le parole dette.
+
 **Verifica ancora necessaria:** ascoltare porzioni del campione e annotare
 per file intervalli di parlato difficile, musica, silenzio e interviste;
 aggiungere in `prompts/casi.md` almeno una domanda con una frase pronunciata
