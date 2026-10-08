@@ -11,6 +11,13 @@ def retry_stalled_jobs(timestamp: int = 0) -> dict[str, int]:
     return recover_stalled_jobs()
 
 
+@app.task(queue=MAINTENANCE_QUEUE)
+def cleanup_temporary_files(timestamp: int = 0) -> int:
+    from chevede.core.temporary_cleanup import cleanup_ready_batches
+
+    return cleanup_ready_batches()
+
+
 @app.task(queue=CPU_QUEUE)
 def probe_job(marker: str) -> str:
     return marker
@@ -69,6 +76,9 @@ def run_batch(batch_id: int, gpu_index: int) -> dict[str, object]:
 
     batch = AnalysisBatch.objects.select_related("run__configuration").get(pk=batch_id)
     if batch.status in {AnalysisBatch.Status.COMPLETE, AnalysisBatch.Status.WITH_ERRORS}:
+        from chevede.core.temporary_cleanup import cleanup_batch
+
+        cleanup_batch(batch_id)
         return {"batch_id": batch_id, "status": batch.status}
     if os.environ.get("CUDA_VISIBLE_DEVICES", "").strip() != str(gpu_index):
         raise ValueError("Il job non corrisponde alla GPU isolata del worker")

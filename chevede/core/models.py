@@ -709,6 +709,7 @@ class AnalysisBatch(models.Model):
     gpu_index = models.PositiveIntegerField("indice GPU", null=True, blank=True)
     pause_requested = models.BooleanField("sospensione richiesta", default=False)
     stop_requested = models.BooleanField("stop richiesto", default=False)
+    cleanup_enabled = models.BooleanField("pulizia temporanei del lotto", null=True, blank=True)
     controller_failures = models.PositiveIntegerField("errori del controllore", default=0)
     controller_error_code = models.CharField("codice errore controllore", max_length=80, blank=True)
     controller_error_message = models.TextField("errore controllore", blank=True)
@@ -792,6 +793,7 @@ class PipelineStep(models.Model):
         VISUAL = "visual", "Visiva"
         VISUAL_EMBEDDING = "visual_embedding", "Embedding descrizioni"
         INDEXED = "indexed", "Indicizzato"
+        CLEANUP = "cleanup", "Pulizia temporanei"
 
     class Status(models.TextChoices):
         PENDING = "pending", "In attesa"

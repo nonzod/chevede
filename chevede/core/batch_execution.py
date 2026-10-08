@@ -22,6 +22,7 @@ from chevede.core.analysis_storage import (
     save_scene_description,
 )
 from chevede.core.models import AnalysisBatch, AnalysisRun, PipelineStep, Scene, SystemSetting
+from chevede.core.temporary_cleanup import cleanup_batch
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +68,18 @@ def _claim(batch_id: int, gpu_index: int) -> AnalysisBatch:
     batch.started_at = batch.started_at or timezone.now()
     batch.finished_at = None
     batch.next_retry_at = None
-    batch.save(update_fields=["gpu_index", "status", "started_at", "finished_at", "next_retry_at"])
+    if batch.cleanup_enabled is None:
+        batch.cleanup_enabled = SystemSetting.objects.get(key="cleanup_temporary_files").value
+    batch.save(
+        update_fields=[
+            "gpu_index",
+            "status",
+            "started_at",
+            "finished_at",
+            "next_retry_at",
+            "cleanup_enabled",
+        ]
+    )
     return batch
 
 
@@ -155,6 +167,7 @@ def execute_batch(
 ) -> AnalysisBatch:
     batch = _claim(batch_id, gpu_index)
     if batch.status in {AnalysisBatch.Status.COMPLETE, AnalysisBatch.Status.WITH_ERRORS}:
+        cleanup_batch(batch.pk, work_root=work_root)
         return batch
     if _control(batch):
         return batch
@@ -262,4 +275,5 @@ def execute_batch(
             if selected and selected == indexed:
                 run.status = AnalysisRun.Status.COMPLETE
                 run.save()
+    cleanup_batch(batch.pk, work_root=work, now=clock())
     return batch

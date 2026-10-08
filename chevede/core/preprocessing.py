@@ -103,6 +103,18 @@ def preprocess_audio(
         )
         if (
             step.status == PipelineStep.Status.COMPLETE
+            and PipelineStep.objects.filter(
+                run=run,
+                video=video,
+                name="indexed",
+                unit_key="video",
+                status="complete",
+                config_hash=run.configuration.digest,
+            ).exists()
+        ):
+            return step
+        if (
+            step.status == PipelineStep.Status.COMPLETE
             and destination.is_file()
             and _source_is_current(video, source)
         ):

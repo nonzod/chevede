@@ -240,6 +240,8 @@ CATALOG: tuple[SettingDefinition, ...] = (
         {"min_length": 1},
     ),
     SettingDefinition("cleanup_temporary_files", "boolean", False, "next_batch"),
+    SettingDefinition("cleanup_cron", "string", "*/10 * * * *", "worker_restart"),
+    SettingDefinition("cleanup_batch_limit", "integer", 100, "immediate", False, {"minimum": 1}),
     SettingDefinition("pause_audio_for_active_users", "boolean", True, "immediate"),
 )
 

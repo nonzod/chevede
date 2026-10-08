@@ -4,12 +4,13 @@ from typing import Any
 
 from chevede.core.models import SystemSetting
 from chevede.jobs import CPU_QUEUE, MAINTENANCE_QUEUE, app
-from chevede.jobs.tasks import build_ready_batches, retry_stalled_jobs
+from chevede.jobs.tasks import build_ready_batches, cleanup_temporary_files, retry_stalled_jobs
 
 
 def configure_periodic_tasks() -> None:
     _register(retry_stalled_jobs, "stalled-recovery", "stalled_recovery_cron", MAINTENANCE_QUEUE)
     _register(build_ready_batches, "batch-dispatch", "batch_dispatch_cron", CPU_QUEUE)
+    _register(cleanup_temporary_files, "temporary-cleanup", "cleanup_cron", MAINTENANCE_QUEUE)
 
 
 def _register(job: Any, identity: str, setting: str, queue: str) -> None:

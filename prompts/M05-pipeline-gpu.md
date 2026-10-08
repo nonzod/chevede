@@ -6,6 +6,11 @@
 
 ## Attività
 
+**2026-10-08:** pulizia selettiva degli audio e dei file provvisori dopo
+l'indicizzazione, con scelta fissata sul lotto, retry periodico e fotogrammi
+conservati. 211 test passati; controlli statici e migrazione coerenti.
+Vedi [decisione](../docs/decisions/2026-10-08-pulizia-temporanei.md).
+
 **Ulteriore avanzamento 2026-10-08:** comandi admin di sospensione, stop,
 ripresa e rilancio verificati, con permessi superutente, storico e atomicità
 di stato/coda. 208 test passati; richieste concorrenti preservate dal worker.
@@ -56,7 +61,7 @@ La prima attività resta incompleta: mancano assegnazione GPU e `run_batch`.
 - [x] Pilotare vLLM tramite proxy limitato a start/stop/inspect; verificare unload e VRAM fra le fasi (test con fake; prova reale pendente).
 - [x] Accodare automaticamente i lotti pronti e gestire gli errori di inizializzazione/uscita del controllore.
 - [x] Gestire stop ai confini delle unità, ripresa, errori parziali, retry transitori con backoff e `retry_stalled_jobs` su `maintenance` (verifiche funzionali con fake; guasti GPU reali ancora da collaudare).
-- [ ] Pulire audio e temporanei secondo configurazione, preservando i fotogrammi.
+- [x] Pulire audio e temporanei secondo configurazione, preservando i fotogrammi. Verifica con fake e PostgreSQL; volumi reali ancora da provare.
 
 ## Domande da fare qui
 
