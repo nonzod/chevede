@@ -18,4 +18,36 @@ video e fotogrammi non vengono aggiunti al repository.
 I criteri funzionali sono in [prompts/casi.md](prompts/casi.md). Inventario,
 run, orientamento dei fotogrammi e limiti osservati sono nel
 [rapporto di valutazione](valutazione-2026-09-30.md). Restano da completare
-la copertura dell'audio e una domanda su parole effettivamente pronunciate.
+la verifica uditiva della copertura e una domanda su parole effettivamente
+pronunciate.
+
+## Caratterizzazione tecnica dell'audio — 2026-10-08
+
+`ffprobe` conferma le seguenti tracce nel campione locale. Le etichette di
+lingua sono metadati del contenitore, non una verifica della lingua parlata.
+
+| Video | Traccia audio | Campionamento e canali |
+|---|---|---|
+| `boris2_anello_del_conte.webm` | Opus, etichetta `eng` | 48 kHz, stereo |
+| `karate.mp4` | AAC, etichetta `eng` | 48 kHz, stereo |
+| `arrampicata.mp4` | AAC, etichetta `eng` | 48 kHz, stereo |
+| `gatto.mp4` | AAC, etichetta `eng` | 48 kHz, stereo |
+| `spiaggia_slow.mp4` | nessuna | — |
+| `cani.mp4` | AAC, etichetta `eng` | 48 kHz, stereo |
+| `capitano_canta.mp4` | AAC, etichetta `eng` | 48 kHz, stereo |
+| `piscina.mp4` | AAC, lingua non specificata | 44,1 kHz, mono |
+| `Star.Wars.Attack.of.the.Clones.ITA.ENG.AC3.BDRip.1080p.X265_ZMachine.mp4` | AAC, etichetta `ita` | 48 kHz, stereo |
+
+Con `ffmpeg silencedetect=noise=-35dB:d=0.5` sono stati esaminati i primi
+due minuti di `boris2_anello_del_conte.webm` e `capitano_canta.mp4`, le clip
+brevi per intero e 90 secondi del film a partire da 58:20. Sono stati
+rilevati intervalli sotto soglia, per esempio 1,33–2,84 s in
+`arrampicata.mp4` e 18,53–22,28 s nella finestra del film. La soglia misura
+il livello del segnale: non dimostra assenza di voce né identifica musica o
+interviste. Il resto dei video lunghi non è stato esaminato con questo filtro.
+
+**Verifica ancora necessaria:** ascoltare porzioni del campione e annotare
+per file intervalli di parlato difficile, musica, silenzio e interviste;
+aggiungere in `prompts/casi.md` almeno una domanda con una frase pronunciata
+verificata all'ascolto, file e minuto attesi. Il caso sul canto non vale come
+prova di ricerca nelle trascrizioni.

@@ -10,6 +10,14 @@
 - [x] Registrare la RTX 4070 Ti con 12 GB di VRAM come hardware iniziale; raccogliere spazio locale, mount e disponibilità dei modelli come dati di configurazione.
 - [x] Concordare criteri funzionali per qualità e recupero degli errori; tenere gli obiettivi prestazionali legati alla singola installazione.
 
+**Avanzamento 2026-10-08:** completato l'inventario tecnico delle tracce
+audio dei nove video con `ffprobe`: Opus, AAC, stereo, mono e assenza di
+traccia; campionati intervalli sotto soglia con `ffmpeg silencedetect`.
+Metodo, finestre e limiti sono in `demo/README.md`. La prima attività resta
+aperta: i metadati non attestano parlato difficile, musica o interviste e
+non sostituiscono l'ascolto. Manca anche un atteso su parole pronunciate
+verificato all'ascolto in `demo/prompts/casi.md`.
+
 **Avanzamento 2026-09-30:** nove video censiti senza errori; cinque casi
 forniti dal committente e uno di catalogo aggiunto su sua delega. Criteri
 di pertinenza e successo definiti in `demo/prompts/casi.md`; mare valido
