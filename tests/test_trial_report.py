@@ -43,11 +43,24 @@ def test_trial_report_exports_snapshot_outputs_and_step_outcomes(tmp_path: Path)
     assert report["videos"][0]["scenes"] == 2
     assert report["videos"][0]["descriptions"] == 2
     assert report["videos"][0]["segments"] > 0
+    assert "evidence" not in report
     assert report["batches"][0]["status"] == "complete"
     assert any(
         step["name"] == "indexed" and step["status"] == "complete" for step in report["steps"]
     )
     assert any(step["error_message"] == "volume offline" for step in report["steps"])
+
+    output = StringIO()
+    call_command("export_trial_report", batch.run_id, include_evidence=True, stdout=output)
+    evidence = json.loads(output.getvalue())["evidence"]
+    assert len(evidence["scenes"]) == report["videos"][0]["scenes"]
+    assert len(evidence["transcript_segments"]) == report["videos"][0]["segments"]
+    assert all(scene["video_id"] == video.pk for scene in evidence["scenes"])
+    assert all(scene["description"] and scene["structured_description"] for scene in evidence["scenes"])
+    assert all(
+        segment["text"] and segment["start_ms"] < segment["end_ms"]
+        for segment in evidence["transcript_segments"]
+    )
 
 
 @pytest.mark.django_db

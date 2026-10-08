@@ -43,13 +43,16 @@ già accodato, usare quel job senza crearne un secondo. Al termine del lotto
 fermare `nvidia-smi` e acquisire il rapporto:
 
 ```bash
-docker compose exec -T web python manage.py export_trial_report "$RUN_ID" > "$REPORT_DIR/report.json"
+docker compose exec -T web python manage.py export_trial_report "$RUN_ID" --include-evidence > "$REPORT_DIR/report.json"
 ```
 
 Il JSON contiene snapshot, modelli e loro verifiche, video selezionati,
 conteggi di segmenti e descrizioni, lotti, passi, stati, errori e tempi. I
-tempi dei passi riguardano l'ultimo tentativo; il tempo del lotto include
-attese e retry. Le VRAM nelle verifiche del registro sono misure precedenti:
+segmenti con voce anonima e le scene con fotogramma, descrizione e JSON
+strutturato sono in `evidence`; senza `--include-evidence` il rapporto resta
+compatto e contiene solo i conteggi. I tempi dei passi riguardano l'ultimo
+tentativo; il tempo del lotto include attese e retry. Le VRAM nelle verifiche
+del registro sono misure precedenti:
 il picco della prova corrente va calcolato da `gpu.csv` e registrato a parte.
 Non pubblicare la run prima di aver valutato gli output.
 
@@ -82,7 +85,7 @@ dedicato:
 ```bash
 docker compose stop worker-cpu worker-gpu
 docker compose --profile gpu run --rm --no-deps -e CUDA_VISIBLE_DEVICES="$GPU_INDEX" worker-gpu python manage.py run_coresident_trial "$BATCH_ID" --gpu-index "$GPU_INDEX"
-docker compose exec -T web python manage.py export_trial_report "$RUN_ID" > "$REPORT_DIR/coresident-report.json"
+docker compose exec -T web python manage.py export_trial_report "$RUN_ID" --include-evidence > "$REPORT_DIR/coresident-report.json"
 ```
 
 Campionare la GPU durante il comando come sopra, poi riavviare i worker

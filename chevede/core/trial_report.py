@@ -25,7 +25,7 @@ def _elapsed(start: datetime | None, finish: datetime | None) -> float | None:
     return (finish - start).total_seconds() if start is not None and finish is not None else None
 
 
-def build_trial_report(run_id: int) -> dict[str, Any]:
+def build_trial_report(run_id: int, *, include_evidence: bool = False) -> dict[str, Any]:
     run = AnalysisRun.objects.select_related("configuration").get(pk=run_id)
     payload = run.configuration.payload
     profile_id = payload["hardware"]["profile_id"]
@@ -131,7 +131,7 @@ def build_trial_report(run_id: int) -> dict[str, Any]:
         }
         for step in PipelineStep.objects.filter(run=run).order_by("video_id", "name", "unit_key")
     ]
-    return {
+    report = {
         "run_id": run.pk,
         "run_status": run.status,
         "published": run.published,
@@ -143,3 +143,26 @@ def build_trial_report(run_id: int) -> dict[str, Any]:
         "batches": batches,
         "steps": steps,
     }
+    if include_evidence:
+        report["evidence"] = {
+            "transcript_segments": list(
+                TranscriptSegment.objects.filter(run=run)
+                .order_by("video_id", "start_ms", "pk")
+                .values("id", "video_id", "start_ms", "end_ms", "text", "speaker", "confidence")
+            ),
+            "scenes": list(
+                Scene.objects.filter(run=run)
+                .order_by("video_id", "position", "pk")
+                .values(
+                    "id",
+                    "video_id",
+                    "position",
+                    "start_ms",
+                    "end_ms",
+                    "representative_frame",
+                    "description",
+                    "structured_description",
+                )
+            ),
+        }
+    return report
