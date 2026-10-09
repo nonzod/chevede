@@ -10,8 +10,8 @@ ricerca chat riuscita; le prove non certificano ancora i modelli sul profilo.
 **Distanza dalla demo usabile:** la pipeline ha già prodotto una run completa
 su tre clip; manca la prova del percorso *ricerca → risposta* su una run
 pubblicata. Servono, nell'ordine: (1) tre descrizioni visive fedeli ai video,
-(2) ascolto dei segmenti audio inclusi e decisione sul loro uso, (3) conferma
-del committente per modelli e video e revisione delle licenze, (4) misura del
+(2) ascolto dei segmenti audio inclusi e decisione sul loro uso, (3) revisione
+amministrativa delle licenze dopo la conferma dell'uso locale, (4) misura del
 picco GPU di un lotto rappresentativo e approvazione dei quattro modelli sul
 profilo, (5) nuova run completa, pubblicazione e prova delle tre query con
 permessi. Non c'è ancora una stima affidabile in giorni: il numero di cicli
@@ -82,11 +82,12 @@ superata.
   sui video scelti nel rapporto della
   [prova reale](../docs/prove-reali-M04.md), senza attribuire un risultato
   positivo ai soli test con fake.
-- [ ] Far decidere al committente la verifica delle licenze, inclusa
-  l'accettazione delle condizioni del modello di diarizzazione; registrare
-  revisione, checksum e decisione per ciascun modello. La
+- [ ] Il committente ha confermato il 2026-10-09 l'uso locale, per la demo,
+  dei video campione e dei modelli registrati, incluso pyannote. Registrare
+  nell'admin revisione della licenza, revisione del modello, checksum e
+  decisione per ciascuno dei quattro modelli. La
   [ricognizione delle licenze](../docs/prove-reali-M04-licenze-2026-10-08.md)
-  non è un'approvazione.
+  e la conferma d'uso non attestano compatibilità tecnica, qualità o benchmark.
 - [ ] Campionare il picco GPU durante un lotto rappresentativo e verificare
   che il cambio di fase liberi abbastanza memoria. I delta VRAM dei quattro
   modelli sono già registrati, ma il controllo prima del VLM non misura il
