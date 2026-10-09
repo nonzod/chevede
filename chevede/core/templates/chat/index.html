@@ -2,7 +2,11 @@
 {% block content %}
 <h1>Ricerca nell’archivio video</h1>
 <p>Descrivi una scena o ciò che viene detto. Le risposte indicano file, percorso e minuto.</p>
+{% if search_available %}
 <form method="post">{% csrf_token %}<button>Nuova conversazione</button></form>
+{% else %}
+<p class="notice">La ricerca sarà disponibile dopo la pubblicazione di una run completa.</p>
+{% endif %}
 <h2>Le tue conversazioni</h2>
 {% for conversation in conversations %}
 <article><a href="{% url 'conversation' conversation.pk %}">{{ conversation.title|default:"Nuova conversazione" }}</a>

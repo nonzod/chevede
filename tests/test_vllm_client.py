@@ -101,8 +101,6 @@ def test_visual_array_limit_is_sent_and_checked(tmp_path: Path) -> None:
         response("not json"),
         response('{"visible_content":"mare","people":"0"}'),
         response('{"visible_content":"mare","people":0,"file":"invented.mp4"}'),
-        response('{"visible_content":"mare","people":0}', finish="length"),
-        response('{"visible_content":"mare","people":0}', finish="tool_calls"),
         b'{"choices":[{"message":{"content":null},"finish_reason":"stop"}]}',
     ],
 )
@@ -113,6 +111,18 @@ def test_invalid_or_truncated_output_fails_without_retry(raw: bytes) -> None:
     assert caught.value.code == "invalid_structured_output"
     assert not caught.value.retryable
     transport.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "finish,code",
+    [("length", "truncated_structured_output"), ("tool_calls", "unexpected_completion")],
+)
+def test_non_stop_finish_reason_is_classified(finish: str, code: str) -> None:
+    transport = MagicMock(return_value=response('{"visible_content":"mare","people":0}', finish=finish))
+    with pytest.raises(VllmFailure) as caught:
+        make_client(transport).complete("Descrivi", Description)
+    assert caught.value.code == code
+    assert not caught.value.retryable
 
 
 def test_missing_frame_does_not_send_a_request(tmp_path: Path) -> None:

@@ -24,3 +24,24 @@ pubblicare la run o dichiarare valida la qualità visiva su questo esito.
 La run 7 è una bozza non eseguita: fu creata con l'immagine web precedente al
 nuovo parametro e non contiene il limite nello snapshot. Non usarla per la
 prova. I worker ordinari sono stati fermati per l'esecuzione isolata.
+
+## Diagnostica isolata successiva
+
+Sulle scene già estratte della run 8 (video 5, 7 e 9), una richiesta per
+fotogramma con lo stesso snapshot e prompt 3 ha terminato in tutti i casi con
+`finish_reason=length` e 1024 token generati su 1024 disponibili. Ogni risposta
+ha lasciato il JSON incompleto dopo una lunga sequenza di spazi o righe vuote;
+descrizioni valide **0/3**. Il campione mostra inoltre conteggi di persone,
+azioni o scritte che non sono supportati con sicurezza dai fotogrammi. I corpi
+grezzi restano solo in `.work/trials/run-8/`, esclusa da Git; il processo vLLM
+è stato fermato dopo la prova. Questo riproduce il troncamento su tre richieste
+separate, senza dimostrare che i corpi originali del lotto fossero identici.
+
+Il client ora distingue `finish_reason=length` con
+`truncated_structured_output` e le altre terminazioni non `stop` con
+`unexpected_completion`; JSON e schema invalidi restano
+`invalid_structured_output`. L'immagine web usata nella diagnostica precede
+questa modifica e riporta ancora il vecchio codice. Verifiche del codice:
+17 test mirati passati, Ruff check/format e mypy superati. La distinzione
+diagnostica richiede una nuova immagine e una nuova run per essere osservata
+nella pipeline; non migliora la qualità né autorizza la pubblicazione.

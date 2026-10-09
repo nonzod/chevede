@@ -13,6 +13,20 @@ from chevede.core.search import QueryEmbeddings, hybrid_search
 
 
 @pytest.mark.django_db
+def test_chat_index_shows_when_search_is_available(client: Client) -> None:
+    user = get_user_model().objects.create_user(username="visitor", password="unused")
+    client.force_login(user)
+    unavailable = client.get(reverse("conversations"))
+    assert "La ricerca sarà disponibile" in unavailable.content.decode()
+    assert "Nuova conversazione</button>" not in unavailable.content.decode()
+
+    fixture()
+    available = client.get(reverse("conversations"))
+    assert "La ricerca sarà disponibile" not in available.content.decode()
+    assert "Nuova conversazione</button>" in available.content.decode()
+
+
+@pytest.mark.django_db
 def test_chat_requires_login_owns_conversations_and_enforces_csrf() -> None:
     user, _, _, _, _ = fixture()
     client = Client(enforce_csrf_checks=True)

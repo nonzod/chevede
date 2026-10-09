@@ -5,7 +5,7 @@ import json
 from collections.abc import Callable, Sequence
 from http.client import HTTPException
 from pathlib import Path
-from typing import Any, Literal, Protocol
+from typing import Any, Protocol
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -69,7 +69,7 @@ class Message(BaseModel):
 
 class Choice(BaseModel):
     message: Message
-    finish_reason: Literal["stop"]
+    finish_reason: str
 
 
 class Completion(BaseModel):
@@ -156,6 +156,10 @@ class VllmClient:
         try:
             completion = Completion.model_validate_json(raw)
             message = completion.choices[0].message
+            if completion.choices[0].finish_reason == "length":
+                raise VllmFailure("truncated_structured_output")
+            if completion.choices[0].finish_reason != "stop":
+                raise VllmFailure("unexpected_completion")
             if message.refusal is not None or message.tool_calls:
                 raise VllmFailure("unexpected_completion")
             result = schema.model_validate_json(message.content, strict=True)

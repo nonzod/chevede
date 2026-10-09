@@ -6,6 +6,14 @@
 
 ## Attività
 
+**Diagnostica client 2026-10-09:** le risposte VLM con `finish_reason=length`
+sono ora classificate come `truncated_structured_output`; altri motivi di
+terminazione diversi da `stop` sono `unexpected_completion`. Il client non
+salva il corpo grezzo. I 17 test mirati del client, Ruff e mypy passano.
+Questa modifica permette di distinguere il troncamento dagli errori di
+schema nel prossimo lotto, ma non cambia le 0/3 descrizioni valide della run 8
+né certifica la qualità del modello.
+
 **Quarta prova `phased` 2026-10-09:** limite versionato alle liste visive
 (`vllm_visual_array_max_items=8`) nella run 8 non pubblicata. Tre scene su tre
 ancora rifiutate come `invalid_structured_output`; audio ed embedding delle

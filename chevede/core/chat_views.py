@@ -8,7 +8,7 @@ from django.views.decorators.http import require_http_methods
 
 from chevede.core.chat_results import visible_results
 from chevede.core.chat_service import ConversationBusy, ask_question
-from chevede.core.models import ChatTurn, Conversation, SystemSetting
+from chevede.core.models import AnalysisRun, ChatTurn, Conversation, SystemSetting
 from chevede.core.search import SearchUnavailable
 
 
@@ -35,6 +35,9 @@ def conversations(request: HttpRequest) -> HttpResponse:
         "chat/index.html",
         {
             "conversations": Conversation.objects.filter(owner=request.user),
+            "search_available": AnalysisRun.objects.filter(
+                published=True, status=AnalysisRun.Status.COMPLETE
+            ).exists(),
         },
     )
 
