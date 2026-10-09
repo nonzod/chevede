@@ -6,18 +6,44 @@ di prova (snapshot `ec93c31286caff22afb5ba2ac48c9dea0abd0c19fba118bb9a687b921350
 validi. La revisione visiva è però negativa e la run **non è pubblicata**.
 La precedente run 8 è `with_errors`. Nessuna delle due va presentata come
 ricerca chat riuscita; le prove non certificano ancora i modelli sul profilo.
+Anche la [prova isolata del prompt minimale](../docs/prove-reali-M04-diagnosi-prompt-minimale-2026-10-09.md)
+fallisce sul campione: attribuisce azioni, legge male una scritta e assegna
+certezza alta a una scena incerta. È una diagnostica, non una nuova run; il
+gate visivo per le tre query resta aperto.
 
 **Distanza dalla demo usabile:** la pipeline ha già prodotto una run completa
 su tre clip; manca la prova del percorso *ricerca → risposta* su una run
-pubblicata. Servono, nell'ordine: (1) tre descrizioni visive fedeli ai video,
-(2) ascolto dei segmenti audio inclusi e decisione sul loro uso, (3) revisione
-amministrativa delle licenze dopo la conferma dell'uso locale, (4) misura del
+pubblicata. Per la demo visiva servono, nell'ordine: (1) tre descrizioni visive
+fedeli ai video, (2) ascolto dei segmenti audio inclusi e decisione sul loro
+uso, (3) revisione amministrativa delle licenze dopo la conferma dell'uso
+locale, (4) misura del
 picco GPU di un lotto rappresentativo e approvazione dei quattro modelli sul
 profilo, (5) nuova run completa, pubblicazione e prova delle tre query con
 permessi. Non c'è ancora una stima affidabile in giorni: il numero di cicli
 necessari dipende soprattutto dall'esito della nuova prova VLM. Il primo POC
 può avere copertura limitata e risposte poco raffinate, purché i fatti mostrati
 siano veri, i risultati siano rintracciabili nel catalogo e i permessi tengano.
+
+**Percorso alternativo minimo:** mostrare una ricerca nel parlato con il
+[caso 7](prompts/casi.md#caso-7--parlato), la frase «Tu la firmi senza date»
+nel video `boris2_anello_del_conte.webm` intorno a 1:02–1:04, già confermata
+all'ascolto dal committente. Il video non era nella run 10: va elaborato e
+indicizzato in una nuova run, con trascrizione e minuto verificati nel DB e
+risultato effettivo controllato in chat. L'ASR campionato ha trascritto
+«data» al singolare: provare la domanda reale, non attribuire in anticipo un
+recupero corretto. La run deve comunque essere completa, priva di passi
+falliti e pubblicabile; gli eventuali dati visivi che essa indicizza vanno
+revisionati prima di pubblicarla. Se la pipeline non permette di evitare
+descrizioni visive inattendibili, occorre implementare e testare un percorso
+parlato che non le indicizzi. Il caso parlato offre una demo più stretta delle
+tre query visive, da dichiarare al cliente.
+
+Per mostrare invece le tre query visive, un'alternativa ai tentativi di prompt
+è implementare descrizioni curate e **realmente salvate, versionate e
+indicizzate** nella nuova run, con embedding ricalcolati e revisione di ogni
+scena mostrata. Una `Correction` registrata nell'admin da sola non aggiorna
+la ricerca o le risposte della chat: non va presentata come correzione dei
+risultati. Anche questo percorso richiede la prova end-to-end sotto indicata.
 
 Questa checklist riguarda una demo circoscritta a clip rappresentative del
 campione. Annotare prima i video selezionati, le domande e gli attesi in
@@ -27,7 +53,7 @@ mostrare il primo percorso completo.
 **Perimetro verificabile della prima demo:** le prove tecniche sui video 5
 (`gatto.mp4`), 7 (`cani.mp4`) e 9 (`piscina.mp4`) riguardano alcuni attesi
 dei casi visivi 2 e 4; non dimostrano il recupero di quegli attesi.
-Se la demo deve mostrare anche la ricerca nel parlato, includere
+Se si sceglie il percorso parlato, includere
 `boris2_anello_del_conte.webm` e verificare il caso 7 sulla frase ascoltata.
 Scegliere prima i casi da mostrare e includere nella run tutti i loro video
 attesi. Dichiarare gli altri casi **non eseguiti**; i test con fake e le
@@ -74,11 +100,15 @@ superata.
   non passa: confrontare manualmente ogni descrizione con video e fotogramma,
   respingendo identità, luoghi, azioni, conteggi o scritte non sostenuti.
   Ripetere in una nuova run se cambiano prompt, modello o parametri. Vedere
-  la [diagnosi successiva](../docs/prove-reali-M04-diagnosi-prompt-conservativo-2026-10-09.md).
-- [ ] Ascoltare i tre segmenti audio dei video 7 e 9 inclusi nella run 10;
+  le diagnosi del [prompt conservativo](../docs/prove-reali-M04-diagnosi-prompt-conservativo-2026-10-09.md)
+  e del [prompt minimale](../docs/prove-reali-M04-diagnosi-prompt-minimale-2026-10-09.md).
+- [ ] Se si scelgono i tre video visivi, ascoltare i tre segmenti audio dei
+  video 7 e 9 inclusi nella run 10;
   confrontare parole, tempi e voci con il video originale. Il video 5 non ha
-  segmenti. Controllare che gli embedding delle scene e degli eventuali
-  blocchi parlato della nuova run siano presenti. Registrare errori e minuti
+  segmenti. Per il percorso parlato, confrontare la nuova trascrizione del
+  video Boris con la frase ascoltata. Controllare che gli embedding delle
+  scene e degli eventuali blocchi parlato della nuova run siano presenti.
+  Registrare errori e minuti
   sui video scelti nel rapporto della
   [prova reale](../docs/prove-reali-M04.md), senza attribuire un risultato
   positivo ai soli test con fake.
@@ -112,10 +142,10 @@ superata.
   prova richiede anche tutti i modelli abilitati sul profilo. Registrare ID,
   hash dello snapshot e data della run pubblicata.
 - [ ] Eseguire `preflight_chat_smoke` nel container `web` con
-  `--authorized-user`, `--denied-user` e `--video-id` ripetuto per i tre video,
-  usando due utenti attivi già creati. Il comando deve trovare una sola
-  run completa pubblicata, embedding visivi per i tre video e accesso ai soli
-  video previsti. Il suo esito non sostituisce le domande nella UI.
+  `--authorized-user`, `--denied-user` e `--video-id` ripetuto per ogni video
+  della demo, usando due utenti attivi già creati. Il comando deve trovare
+  una sola run completa pubblicata, gli embedding previsti e accesso ai soli
+  video selezionati. Il suo esito non sostituisce le domande nella UI.
 
 ## 3. Prova di accettazione della demo
 
