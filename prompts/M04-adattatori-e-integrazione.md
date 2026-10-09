@@ -6,13 +6,23 @@
 
 ## Attività
 
+**Prova `phased` del prompt 4, 2026-10-09:** la run 9 ha usato un'immagine
+`worker-gpu` obsoleta (`confidence` anziché `certainty_level`), quindi non
+valida il nuovo contratto. Ricostruita l'immagine e verificato lo schema nel
+container, la run 10 ha completato 3/3 scene e l'indicizzazione dei video
+5/7/9 in 85,548 s. La qualità non è accettata: restano inferenze su età e
+azioni, conteggio delle persone e testo leggibile inesatti, con certezza `alta`.
+Nessuna run pubblicata né modello abilitato.
+[Evidenze](../docs/prove-reali-M04-phased-2026-10-09-prompt-4.md).
+
 **Diagnostica VLM 2026-10-09:** il campo float `confidence` dello schema
 visivo blocca la generazione dopo `readable_text`; anche senza limiti numerici
 la risposta esaurisce 1024 token in spazi. Il livello di certezza è ora una
 categoria obbligatoria (`bassa`/`media`/`alta`), conforme al contratto tecnico.
 Su tre fotogrammi della run 8 la richiesta isolata termina con 3/3 JSON validi
 in 123–241 token. Restano attribuzioni visive non supportate e manca una
-nuova run versionata; nessun modello è stato abilitato o pubblicato.
+run versionata accettata sul piano qualitativo; nessun modello è stato
+abilitato o pubblicato.
 [Evidenze](../docs/prove-reali-M04-phased-2026-10-09-array-limit.md#diagnostica-del-campo-di-certezza).
 
 **Diagnostica client 2026-10-09:** le risposte VLM con `finish_reason=length`
@@ -106,6 +116,7 @@ ai modelli della run e alle misure del profilo. Proxy vLLM e integrazione con
 - [x] Preparare un percorso di prova `phased` per modelli misurati ma inattivi, con esecuzione isolata e pubblicazione bloccata fino all'attivazione; test con fake, lotto reale da eseguire.
   - [x] Eseguire il primo lotto breve non pubblicato e conservare rapporto e campionamento GPU; esito con errori visivi documentato.
   - [x] Riprovare il VLM con nuovo prompt e snapshot immutabile sul video breve; JSON valido, ma attribuzioni visive non supportate.
+  - [x] Eseguire la run 10 su tre clip con immagine GPU aggiornata: JSON `certainty_level` 3/3, indicizzazione completa, revisione visiva negativa documentata.
   - [ ] Correggere e verificare la qualità visiva, poi completare la revisione degli altri clip e dei video lunghi.
 - [x] Provare un primo backup/ripristino di database e fotogrammi; registrare le decisioni in `docs/decisions/`. [Prova isolata del 2026-10-08](../docs/decisions/2026-10-08-prova-backup-ripristino.md): 1.794 fotogrammi e conteggi DB verificati.
 

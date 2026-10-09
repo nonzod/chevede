@@ -10,6 +10,15 @@ campione. Annotare prima i video selezionati, le domande e gli attesi in
 [prompts/casi.md](prompts/casi.md); non occorre elaborare il film lungo per
 mostrare il primo percorso completo.
 
+**Perimetro verificabile della prima demo:** le prove tecniche sui video 5
+(`gatto.mp4`), 7 (`cani.mp4`) e 9 (`piscina.mp4`) riguardano alcuni attesi
+dei casi visivi 2 e 4; non dimostrano il recupero di quegli attesi.
+Se la demo deve mostrare anche la ricerca nel parlato, includere
+`boris2_anello_del_conte.webm` e verificare il caso 7 sulla frase ascoltata.
+Scegliere prima i casi da mostrare e includere nella run tutti i loro video
+attesi. Dichiarare gli altri casi **non eseguiti**; i test con fake e le
+diagnostiche VLM isolate non valgono come esito della ricerca.
+
 ## 1. Sbloccare l'analisi reale
 
 - [ ] Ottenere output JSON visivi validi nella pipeline per le clip scelte;
