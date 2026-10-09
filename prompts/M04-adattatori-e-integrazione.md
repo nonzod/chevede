@@ -6,6 +6,12 @@
 
 ## Attività
 
+**Quarta prova `phased` 2026-10-09:** limite versionato alle liste visive
+(`vllm_visual_array_max_items=8`) nella run 8 non pubblicata. Tre scene su tre
+ancora rifiutate come `invalid_structured_output`; audio ed embedding delle
+trascrizioni completi. La causa precisa del rifiuto e la qualità visiva restano
+da verificare. [Evidenze](../docs/prove-reali-M04-phased-2026-10-09-array-limit.md).
+
 **Terza prova `phased` 2026-10-09:** `PromptVersion` 3 vieta conteggi di persone basati su parti del corpo e inferenze su sguardi, movimento o intenzioni; run 6 e snapshot separati, non pubblicati. Su tre clip rappresentative, preprocessing, audio ed embedding sono riusciti, ma 3/3 descrizioni visive sono state rifiutate come `invalid_structured_output`. La qualità del nuovo prompt non è ancora valutabile. [Evidenze e fotogrammi](../docs/prove-reali-M04-phased-2026-10-09-prompt-3.md).
 
 **Seconda prova `phased` 2026-10-09:** nuovo prompt visivo 2 e snapshot della

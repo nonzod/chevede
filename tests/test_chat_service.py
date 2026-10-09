@@ -4,12 +4,12 @@ from uuid import uuid4
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from test_hybrid_search import fixture, plan
+from test_hybrid_search import fixture, plan, scene, vector
 
 from chevede.core.chat_service import ChatServices, ConversationBusy, ask_question
 from chevede.core.models import AnalysisRun, ChatTurn, Conversation
 from chevede.core.query_plan import QueryPlan
-from chevede.core.search import SearchResult
+from chevede.core.search import QueryEmbeddings, SearchResult, hybrid_search
 
 
 @pytest.mark.django_db(transaction=True)
@@ -42,6 +42,40 @@ def test_postgres_conversation_persistence_ownership_and_idempotency() -> None:
     with pytest.raises(Conversation.DoesNotExist):
         ask_question(other, conversation.pk, "mare", uuid4(), services_factory=services)
     assert len(calls) == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_reduced_chat_returns_only_published_accessible_db_evidence() -> None:
+    user, run, record, video, hidden = fixture()
+    scene(run, record, video, "mare", position=61)
+    scene(run, record, hidden, "mare", position=61)
+    call_command("setup_chat_checkpoints")
+    conversation = Conversation.objects.create(owner=user)
+
+    def services(user: Any, selected_run: AnalysisRun, values: dict[str, Any]) -> ChatServices:
+        def search(query: QueryPlan) -> list[SearchResult]:
+            return hybrid_search(
+                user,
+                query,
+                QueryEmbeddings(record.pk, lambda texts: [vector() for _ in texts]),
+                expected_run_id=selected_run.pk,
+                configuration=values,
+            )
+
+        return ChatServices(None, None, search)
+
+    turn = ask_question(user, conversation.pk, "mare", uuid4(), services_factory=services)
+    assert turn.status == ChatTurn.Status.COMPLETE
+    assert turn.reduced_mode
+    assert len(turn.results) == 1
+    result = turn.results[0]
+    assert result["run_id"] == run.pk
+    assert result["video_id"] == video.pk
+    assert result["title"] == video.title
+    assert result["filename"] == video.filename
+    assert result["path"] == video.file_path
+    assert result["start_ms"] == 61_000
+    assert result["evidence"][0]["source"] == "visivo"
 
 
 @pytest.mark.django_db(transaction=True)

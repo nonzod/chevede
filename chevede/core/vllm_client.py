@@ -32,6 +32,7 @@ def client_for_run(
         temperature=payload.settings["vllm_generation_temperature"].value,
         max_tokens=payload.settings["vllm_generation_max_tokens"].value,
     )
+    visual_limit = payload.settings.get("vllm_visual_array_max_items")
     return VllmClient(
         base_url=base_url or SystemSetting.objects.get(key="vllm_api_base_url").value,
         model=record.local_path,
@@ -41,4 +42,5 @@ def client_for_run(
             SystemSetting.objects.get(key="vllm_request_timeout_seconds").value
         ),
         transport=transport,
+        visual_array_max_items=visual_limit.value if visual_limit is not None else None,
     )

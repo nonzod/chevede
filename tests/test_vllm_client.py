@@ -30,6 +30,11 @@ class Description(BaseModel):
     people: int
 
 
+class VisualList(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    visible_elements: list[str]
+
+
 def response(content: str, *, finish: str = "stop") -> bytes:
     return json.dumps(
         {"choices": [{"message": {"content": content}, "finish_reason": finish}]}
@@ -66,6 +71,26 @@ def test_text_and_visual_requests_use_schema_and_inline_frames(tmp_path: Path) -
     assert payload["stream"] is False
     assert payload["temperature"] == 0
     assert payload["max_tokens"] == 100
+
+
+def test_visual_array_limit_is_sent_and_checked(tmp_path: Path) -> None:
+    frame = tmp_path / "frame.jpg"
+    frame.write_bytes(b"\xff\xd8\xffexample")
+    transport = MagicMock(return_value=response('{"visible_elements":["cane","erba","cielo"]}'))
+    client = VllmClient(
+        base_url="http://vllm:8000/v1",
+        model="/models/test-fixture",
+        system_prompt="Descrivi solo ciò che è visibile.",
+        generation=GenerationSettings(temperature=0.0, max_tokens=100),
+        timeout_seconds=lambda: 5.0,
+        transport=transport,
+        visual_array_max_items=2,
+    )
+    with pytest.raises(VllmFailure, match="invalid_structured_output"):
+        client.describe("Descrivi", VisualList, [frame])
+    sent_schema = transport.call_args.args[1]["response_format"]["json_schema"]["schema"]
+    assert sent_schema["properties"]["visible_elements"]["maxItems"] == 2
+    assert "maxItems" not in VisualList.model_json_schema()["properties"]["visible_elements"]
 
 
 @pytest.mark.parametrize(
@@ -150,6 +175,8 @@ def test_run_keeps_model_prompt_and_generation_but_reads_current_timeout() -> No
         runtime=record.runtime,
         params={},
     )
+    # Una run creata prima del limite sulle liste mantiene il vecchio snapshot.
+    payload.settings.pop("vllm_visual_array_max_items")
     run = AnalysisRun.objects.create(name="vllm", configuration=get_configuration_snapshot(payload))
     transport = MagicMock(return_value=response('{"visible_content":"mare","people":0}'))
     client = client_for_run(run, "visual", transport=transport)

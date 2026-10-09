@@ -86,6 +86,7 @@ class VllmClient:
         generation: GenerationSettings,
         timeout_seconds: Callable[[], float],
         transport: JsonTransport = post_json,
+        visual_array_max_items: int | None = None,
     ) -> None:
         parsed = urlsplit(base_url)
         if (
@@ -99,12 +100,15 @@ class VllmClient:
             raise ValueError("Endpoint vLLM non valido")
         if not model or not system_prompt:
             raise ValueError("Modello e prompt devono provenire dalla configurazione")
+        if visual_array_max_items is not None and visual_array_max_items < 1:
+            raise ValueError("Limite degli elementi visivi non valido")
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.model = model
         self.system_prompt = system_prompt
         self.generation = generation
         self.timeout_seconds = timeout_seconds
         self.transport = transport
+        self.visual_array_max_items = visual_array_max_items
 
     def complete(self, prompt: str, schema: type[SchemaT]) -> SchemaT:
         return self._complete(prompt, schema, ())
@@ -115,6 +119,11 @@ class VllmClient:
         return self._complete(prompt, schema, frames)
 
     def _complete(self, prompt: str, schema: type[SchemaT], frames: Sequence[Path]) -> SchemaT:
+        output_schema = schema.model_json_schema()
+        if frames and self.visual_array_max_items is not None:
+            for field in output_schema.get("properties", {}).values():
+                if field.get("type") == "array":
+                    field["maxItems"] = self.visual_array_max_items
         content: list[dict[str, object]] = [{"type": "text", "text": prompt}]
         for frame in frames:
             try:
@@ -137,7 +146,7 @@ class VllmClient:
             **self.generation.model_dump(),
             "response_format": {
                 "type": "json_schema",
-                "json_schema": {"name": schema.__name__, "schema": schema.model_json_schema()},
+                "json_schema": {"name": schema.__name__, "schema": output_schema},
             },
         }
         timeout = self.timeout_seconds()
@@ -149,6 +158,16 @@ class VllmClient:
             message = completion.choices[0].message
             if message.refusal is not None or message.tool_calls:
                 raise VllmFailure("unexpected_completion")
-            return schema.model_validate_json(message.content, strict=True)
+            result = schema.model_validate_json(message.content, strict=True)
+            if (
+                frames
+                and self.visual_array_max_items is not None
+                and any(
+                    isinstance(value, list) and len(value) > self.visual_array_max_items
+                    for value in result.model_dump().values()
+                )
+            ):
+                raise VllmFailure("invalid_structured_output")
+            return result
         except ValidationError as error:
             raise VllmFailure("invalid_structured_output") from error

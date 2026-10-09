@@ -117,6 +117,9 @@ CATALOG: tuple[SettingDefinition, ...] = (
         "vllm_generation_max_tokens", "integer", 1024, "next_batch", True, {"minimum": 1}
     ),
     SettingDefinition(
+        "vllm_visual_array_max_items", "integer", 8, "next_batch", True, {"minimum": 1}
+    ),
+    SettingDefinition(
         "vllm_startup_timeout_seconds", "integer", 600, "next_batch", validation={"minimum": 1}
     ),
     SettingDefinition(
