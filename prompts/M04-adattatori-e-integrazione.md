@@ -15,6 +15,22 @@ azioni, conteggio delle persone e testo leggibile inesatti, con certezza `alta`.
 Nessuna run pubblicata né modello abilitato.
 [Evidenze](../docs/prove-reali-M04-phased-2026-10-09-prompt-4.md).
 
+**Audit dei gate 2026-10-09:** la verifica del registro conferma le quattro
+misure VRAM dei modelli 1/2/4/6 sul profilo 1, ma nessun benchmark superato,
+nessuna licenza revisionata nell'admin e nessun modello abilitato. La run 10
+è completa ma non pubblicata. Il controllo VRAM del lotto conferma solo il
+superamento della soglia prima della fase VLM, non il picco o la stabilità del
+profilo. I dettagli sono nelle verifiche di
+[VRAM e profilo](../docs/prove-reali-M04-esiti-2026-10-08.md#stato-del-gate-sul-profilo-1--2026-10-09),
+[licenze](../docs/prove-reali-M04-licenze-2026-10-08.md) e
+[audio](../docs/prove-reali-M04-audio-2026-10-09.md).
+Per il POC circoscritto restano la selezione di scene e query sostenute dalle
+evidenze, ascolto dell'audio incluso, decisione amministrativa sulle licenze,
+misura e approvazione del profilo, run idonea pubblicata e smoke test della
+chat con permessi. Tuning visivo generale, ranking, canto e copertura dei
+video fuori campione possono seguire la demo; i difetti visivi nelle scene
+scelte non sono rinviabili.
+
 **Diagnostica VLM 2026-10-09:** il campo float `confidence` dello schema
 visivo blocca la generazione dopo `readable_text`; anche senza limiti numerici
 la risposta esaurisce 1024 token in spazi. Il livello di certezza è ora una

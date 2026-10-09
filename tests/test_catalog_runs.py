@@ -81,6 +81,14 @@ def test_only_completed_run_is_published_and_snapshot_is_fixed() -> None:
     PipelineStep.objects.create(
         run=first, video=video, name=PipelineStep.Name.INDEXED, status=PipelineStep.Status.COMPLETE
     )
+    failed_step = PipelineStep.objects.create(
+        run=first, video=video, name=PipelineStep.Name.VISUAL, status=PipelineStep.Status.FAILED
+    )
+    with pytest.raises(ValidationError, match="in errore"):
+        publish_analysis_run(first.pk)
+    assert not AnalysisRun.objects.filter(pk=first.pk, published=True).exists()
+    failed_step.status = PipelineStep.Status.COMPLETE
+    failed_step.save()
     publish_analysis_run(first.pk)
     assert AnalysisRun.objects.get(pk=first.pk).published
 

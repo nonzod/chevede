@@ -1,0 +1,78 @@
+"""Controlli in sola lettura prima della prova reale della chat."""
+
+from typing import Any
+
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand, CommandError
+
+from chevede.core.models import AnalysisRun, Scene, TranscriptChunk
+from chevede.core.permissions import accessible_videos
+
+
+class Command(BaseCommand):
+    help = "Mostra i prerequisiti della prova chat senza creare conversazioni o cambiare run."
+
+    def add_arguments(self, parser: Any) -> None:
+        parser.add_argument("--authorized-user", required=True)
+        parser.add_argument("--denied-user", required=True)
+        parser.add_argument("--video-id", type=int, action="append", required=True)
+
+    def handle(self, *args: Any, **options: Any) -> None:
+        users = get_user_model().objects
+        authorized = users.filter(username=options["authorized_user"], is_active=True).first()
+        denied = users.filter(username=options["denied_user"], is_active=True).first()
+        if authorized is None or denied is None:
+            raise CommandError("Servono due utenti attivi già presenti nel database.")
+        if authorized.pk == denied.pk:
+            raise CommandError("Usare due utenti distinti.")
+
+        selected_ids = set(options["video_id"])
+        published = list(
+            AnalysisRun.objects.filter(published=True, status=AnalysisRun.Status.COMPLETE)
+            .select_related("configuration")
+            .order_by("pk")
+        )
+        self.stdout.write(f"Run complete pubblicate: {[run.pk for run in published]}")
+        if len(published) != 1:
+            raise CommandError("La prova chat richiede esattamente una run completa pubblicata.")
+        run = published[0]
+        run_ids = set(run.videos.values_list("pk", flat=True))
+        if not selected_ids <= run_ids:
+            missing_ids = sorted(selected_ids - run_ids)
+            raise CommandError(f"Video assenti dalla run {run.pk}: {missing_ids}")
+
+        allowed_ids = set(
+            accessible_videos(authorized).filter(pk__in=selected_ids).values_list("pk", flat=True)
+        )
+        denied_ids = set(
+            accessible_videos(denied).filter(pk__in=selected_ids).values_list("pk", flat=True)
+        )
+        self.stdout.write(f"Run {run.pk}: snapshot {run.configuration.digest}, trial={run.trial}")
+        for video in (
+            run.videos.filter(pk__in=selected_ids).select_related("archive").order_by("pk")
+        ):
+            first_scene = (
+                Scene.objects.filter(run=run, video=video, embedding__isnull=False)
+                .order_by("start_ms")
+                .first()
+            )
+            visual = Scene.objects.filter(
+                run=run, video=video, embedding__isnull=False
+            ).count()
+            spoken = TranscriptChunk.objects.filter(
+                run=run, video=video, embedding__isnull=False
+            ).count()
+            minute = (
+                f"{first_scene.start_ms // 60000}:{first_scene.start_ms // 1000 % 60:02d}"
+                if first_scene
+                else "—"
+            )
+            self.stdout.write(
+                f"Video {video.pk}: {video.title} | {video.filename} | {video.file_path} | "
+                f"prima scena {minute} | scene {visual} | blocchi parlato {spoken} | "
+                f"accesso {authorized.username}={video.pk in allowed_ids}, "
+                f"{denied.username}={video.pk in denied_ids}"
+            )
+        if allowed_ids != selected_ids or denied_ids:
+            raise CommandError("Permessi non pronti per la prova autorizzato/negato.")
+        self.stdout.write(self.style.SUCCESS("Preflight DB pronto; eseguire le domande nella UI."))

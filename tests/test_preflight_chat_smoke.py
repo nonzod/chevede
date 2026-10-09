@@ -1,0 +1,50 @@
+from io import StringIO
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from test_hybrid_search import fixture, scene
+
+from chevede.core.models import ChatTurn, Conversation
+
+
+@pytest.mark.django_db
+def test_preflight_reports_catalog_and_permissions_without_writing_chat() -> None:
+    allowed, run, record, video, _ = fixture()
+    scene(run, record, video, "mare", position=61)
+    get_user_model().objects.create_user(username="denied")
+    output = StringIO()
+
+    call_command(
+        "preflight_chat_smoke",
+        authorized_user=allowed.username,
+        denied_user="denied",
+        video_id=[video.pk],
+        stdout=output,
+    )
+
+    report = output.getvalue()
+    assert f"Run {run.pk}" in report
+    assert video.title in report and video.filename in report and video.file_path in report
+    assert "prima scena 1:01" in report
+    assert "reader=True, denied=False" in report
+    assert not Conversation.objects.exists() and not ChatTurn.objects.exists()
+
+
+@pytest.mark.django_db
+def test_preflight_rejects_unpublished_run() -> None:
+    allowed, run, _, video, _ = fixture()
+    get_user_model().objects.create_user(username="denied")
+    run.published = False
+    run.published_at = None
+    run.save(update_fields=["published", "published_at"])
+
+    with pytest.raises(CommandError, match="esattamente una run"):
+        call_command(
+            "preflight_chat_smoke",
+            authorized_user=allowed.username,
+            denied_user="denied",
+            video_id=[video.pk],
+            stdout=StringIO(),
+        )

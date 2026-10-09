@@ -95,3 +95,17 @@ Il delta di 7886 MiB è registrato in `ModelProfileValidation` per modello 6
 e profilo 1 (record 4). `benchmark_passed=False`, `enabled=False`, licenza
 non ancora revisionata. Il container vLLM è stato fermato dopo la prova;
 nessuna run è stata pubblicata.
+
+## Stato del gate sul profilo 1 — 2026-10-09
+
+Interrogazione di sola lettura del registro: modelli 1/2/4/6 con delta VRAM
+rispettivamente 2419/4454/2333/7886 MiB. Per tutti e quattro:
+`benchmark_passed=False`, `benchmarked_at=None`, `license_reviewed_at=None`,
+`enabled=False`. La run 10 è `complete`, ma `published_at=None`. Il controllo
+VRAM del lotto 6, 10612 MiB liberi contro 8398 MiB richiesti prima di vLLM,
+conferma che quella fase ha superato il controllo di ingresso; non misura il
+picco del lotto né certifica throughput o margine stabile. Il primo tentativo
+della run 9 ha invece fallito lo stesso gate per `insufficient_gpu_memory`, con
+causa transitoria non chiarita. Prima di abilitare il profilo servono un
+campionamento GPU durante un lotto rappresentativo, revisione qualitativa
+degli output e decisione esplicita sul benchmark per ogni modello.

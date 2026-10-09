@@ -123,6 +123,12 @@ def publish_analysis_run(run_id: int) -> AnalysisRun:
         )
         if indexed_video_ids != selected_video_ids:
             raise ValidationError("Tutti i video della run devono essere indicizzati")
+        if PipelineStep.objects.filter(
+            run=run,
+            video_id__in=selected_video_ids,
+            status=PipelineStep.Status.FAILED,
+        ).exists():
+            raise ValidationError("La run contiene passi della pipeline in errore")
         if run.configuration.payload["hardware"]["strategy"] == "coresident":
             used_gpus = set(run.batches.values_list("gpu_index", flat=True))
             validated_gpus = set(

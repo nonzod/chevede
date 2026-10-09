@@ -1,9 +1,11 @@
 # Percorso minimo per mostrare CHEVEDE al cliente
 
-**Stato al 2026-10-09:** il POC non è ancora utilizzabile end-to-end. La run 8
-di prova è `with_errors`: tre scene su tre non hanno una descrizione visiva
-valida. Non esiste una run completa e pubblicata da interrogare nella chat.
-Le prove precedenti non certificano i modelli sul profilo hardware.
+**Stato al 2026-10-09:** il POC non è ancora utilizzabile end-to-end. La run 10
+di prova (snapshot `ec93c31286caff22afb5ba2ac48c9dea0abd0c19fba118bb9a687b9213501cd2`)
+è `complete`: i video 5, 7 e 9 sono indicizzati e le tre descrizioni sono JSON
+validi. La revisione visiva è però negativa e la run **non è pubblicata**.
+La precedente run 8 è `with_errors`. Nessuna delle due va presentata come
+ricerca chat riuscita; le prove non certificano ancora i modelli sul profilo.
 
 Questa checklist riguarda una demo circoscritta a clip rappresentative del
 campione. Annotare prima i video selezionati, le domande e gli attesi in
@@ -19,14 +21,48 @@ Scegliere prima i casi da mostrare e includere nella run tutti i loro video
 attesi. Dichiarare gli altri casi **non eseguiti**; i test con fake e le
 diagnostiche VLM isolate non valgono come esito della ricerca.
 
+### Campione candidato: tre domande semplici, ancora da provare in chat
+
+Fonte: rapporto `.work/trials/run-10/report.json`, CSV di revisione
+`.work/trials/run-10/review.csv` e fotogrammi indicati nella tabella. Sono
+artefatti locali non tracciati, quindi i percorsi vanno consultati nel
+workspace e non sono disponibili su GitHub. Il confronto qui sotto è una
+**preselezione visiva**, non una
+revisione umana né un esito di ricerca. I percorsi dei file video e i titoli
+provengono dal catalogo esportato nel rapporto; il minuto `0:00` deriva
+dall'inizio delle scene, non dal testo generato dal VLM.
+
+| Domanda da provare | Atteso di catalogo | Evidenza visiva candidata | Cosa escludere dalla descrizione attuale |
+|---|---|---|---|
+| «Dove si vede un gatto?» | `Gatto`, `gatto.mp4`, `/archives/gatto.mp4`, `0:00` | Video 5, scena 1819, fotogramma `.work/run-10/video-5/scenes/scene-00000.jpg`: gatto bianco e arancione su pavimento di legno | L'azione «sedere» non è necessaria alla domanda; non dedurre altre azioni dal fotogramma. |
+| «In quale video si vedono due cani su un prato?» | `Flora e Frida`, `cani.mp4`, `/archives/cani.mp4`, `0:00` | Video 7, scena 1820, fotogramma `.work/run-10/video-7/scenes/scene-00000.jpg`: due cani su erba | «Cuccioli», «giocano» e «attaccare» non sono accertati dal singolo fotogramma. |
+| «Dove si vede una piscina con corsie?» | `Tuffi`, `piscina.mp4`, `/archives/piscina.mp4`, `0:00` | Video 9, scena 1821, fotogramma `.work/run-10/video-9/scenes/scene-00000.jpg`: vasca e corsie visibili | Non usare conteggio delle persone, azione «immerso», «seggioloni» o trascrizione della scritta tagliata. |
+
+Queste sono domande esplorative per una demo ristretta: **non sostituiscono**
+i casi 2 e 4 di [valutazione](prompts/casi.md), che chiedono attività sportive
+e animali che giocano. Il fotogramma del gatto non dimostra il gioco; quello
+dei cani non basta a certificarlo. Il parlato dei video 7 e 9 richiede ascolto
+e non sostiene le tre domande. Il caso 7 sul parlato richiede inoltre il video
+di Boris, assente dalla run 10.
+
+**Prima di mostrarle al cliente:** un revisore umano conferma i tre fatti
+visivi sul video originale e registra accettazione o rifiuto per scena nel
+CSV; si corregge la generazione in una **nuova run** se i fatti non supportati
+restano indicizzati. Si completano i gate di licenza e profilo sotto indicati,
+poi si pubblica soltanto una run idonea. Infine si eseguono le tre domande in
+chat con un utente autorizzato, si confrontano titolo, file, percorso, minuto
+ed evidenza con la tabella e si registrano attesi trovati, persi e falsi
+positivi. Si ripete almeno una domanda con un utente senza accesso. Fino a
+quel momento il campione documenta **evidenze candidate**, non una demo
+superata.
+
 ## 1. Sbloccare l'analisi reale
 
-- [ ] Ottenere output JSON visivi validi nella pipeline per le clip scelte;
-  confrontare manualmente ogni descrizione con il fotogramma e respingere
-  identità, luoghi o azioni non sostenuti dall'immagine. Ripetere in una nuova
-  run se cambiano prompt, modello o parametri. La diagnostica della
-  [run 8](../docs/prove-reali-M04-phased-2026-10-09-array-limit.md) è il punto
-  di partenza.
+- [ ] La run 10 ha ottenuto JSON visivi validi per le tre clip, ma la qualità
+  non passa: confrontare manualmente ogni descrizione con video e fotogramma,
+  respingendo identità, luoghi, azioni, conteggi o scritte non sostenuti.
+  Ripetere in una nuova run se cambiano prompt, modello o parametri. Vedere
+  la [diagnosi successiva](../docs/prove-reali-M04-diagnosi-prompt-conservativo-2026-10-09.md).
 - [ ] Esaminare gli output audio e gli embedding della stessa run. Registrare
   errori e minuti sui video scelti nel rapporto della
   [prova reale](../docs/prove-reali-M04.md), senza attribuire un risultato
