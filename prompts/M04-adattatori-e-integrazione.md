@@ -135,6 +135,7 @@ ai modelli della run e alle misure del profilo. Proxy vLLM e integrazione con
   - [x] Riprovare il VLM con nuovo prompt e snapshot immutabile sul video breve; JSON valido, ma attribuzioni visive non supportate.
   - [x] Eseguire la run 10 su tre clip con immagine GPU aggiornata: JSON `certainty_level` 3/3, indicizzazione completa, revisione visiva negativa documentata.
   - [x] Provare il prompt conservativo sui tre fotogrammi della run 10: JSON valido 3/3, ma persistono inferenze non supportate e certezza `alta`; prova diagnostica non promossa. [Esito](../docs/prove-reali-M04-diagnosi-prompt-conservativo-2026-10-09.md).
+  - [x] Riprovare i tre fotogrammi con prompt minimale e poi neutro: JSON valido 3/3 in entrambi, ma restano azioni inferite, testo inesatto e certezza eccessiva. Gate visivo ancora aperto. [Esito](../docs/prove-reali-M04-diagnosi-prompt-minimale-2026-10-09.md).
   - [ ] Correggere e verificare la qualità visiva, poi completare la revisione degli altri clip e dei video lunghi.
 - [x] Provare un primo backup/ripristino di database e fotogrammi; registrare le decisioni in `docs/decisions/`. [Prova isolata del 2026-10-08](../docs/decisions/2026-10-08-prova-backup-ripristino.md): 1.794 fotogrammi e conteggi DB verificati.
 
