@@ -6,6 +6,8 @@
 
 ## Attività
 
+**Terza prova `phased` 2026-10-09:** `PromptVersion` 3 vieta conteggi di persone basati su parti del corpo e inferenze su sguardi, movimento o intenzioni; run 6 e snapshot separati, non pubblicati. Su tre clip rappresentative, preprocessing, audio ed embedding sono riusciti, ma 3/3 descrizioni visive sono state rifiutate come `invalid_structured_output`. La qualità del nuovo prompt non è ancora valutabile. [Evidenze e fotogrammi](../docs/prove-reali-M04-phased-2026-10-09-prompt-3.md).
+
 **Seconda prova `phased` 2026-10-09:** nuovo prompt visivo 2 e snapshot della
 run 5 non pubblicata. Sul video 5 (4,139 s) il lotto isolato ha completato
 una scena con JSON strict valido e indicizzazione; picco GPU 9169 MiB.
