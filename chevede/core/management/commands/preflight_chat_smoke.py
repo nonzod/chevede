@@ -36,6 +36,9 @@ class Command(BaseCommand):
         if len(published) != 1:
             raise CommandError("La prova chat richiede esattamente una run completa pubblicata.")
         run = published[0]
+        embedding_model = run.configuration.model_references.filter(role="embedding").first()
+        if embedding_model is None:
+            raise CommandError(f"Run {run.pk}: modello embedding assente dallo snapshot.")
         run_ids = set(run.videos.values_list("pk", flat=True))
         if not selected_ids <= run_ids:
             missing_ids = sorted(selected_ids - run_ids)
@@ -52,12 +55,22 @@ class Command(BaseCommand):
             run.videos.filter(pk__in=selected_ids).select_related("archive").order_by("pk")
         ):
             first_scene = (
-                Scene.objects.filter(run=run, video=video, embedding__isnull=False)
+                Scene.objects.filter(
+                    run=run,
+                    video=video,
+                    embedding__isnull=False,
+                    embedding_model_id=embedding_model.model_id,
+                    config_hash=run.configuration.digest,
+                )
                 .order_by("start_ms")
                 .first()
             )
             visual = Scene.objects.filter(
-                run=run, video=video, embedding__isnull=False
+                run=run,
+                video=video,
+                embedding__isnull=False,
+                embedding_model_id=embedding_model.model_id,
+                config_hash=run.configuration.digest,
             ).count()
             spoken = TranscriptChunk.objects.filter(
                 run=run, video=video, embedding__isnull=False
@@ -73,6 +86,8 @@ class Command(BaseCommand):
                 f"accesso {authorized.username}={video.pk in allowed_ids}, "
                 f"{denied.username}={video.pk in denied_ids}"
             )
+            if visual == 0:
+                raise CommandError(f"Video {video.pk}: manca un embedding visivo valido.")
         if allowed_ids != selected_ids or denied_ids:
             raise CommandError("Permessi non pronti per la prova autorizzato/negato.")
         self.stdout.write(self.style.SUCCESS("Preflight DB pronto; eseguire le domande nella UI."))
