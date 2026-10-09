@@ -2,13 +2,12 @@
 
 ## Punto di ripartenza
 
-- **Ultimo aggiornamento:** 2026-10-08.
-- **Obiettivo raggiunto:** pronto il percorso di prova `phased` con modelli misurati ma inattivi: `create_phased_trial_run`, campo `trial`, comando GPU isolato `run_phased_trial` e blocco della pubblicazione finché i modelli non sono abilitati. [Decisione](../docs/decisions/2026-10-08-prova-phased-senza-attivazione.md) e [procedura](../docs/prove-reali-M04.md).
-- **Licenze:** metadati dichiarati delle revisioni importate verificati e [documentati](../docs/prove-reali-M04-licenze-2026-10-08.md). L'approvazione amministrativa nel DB resta pendente.
-- **Verifiche:** 228 test PostgreSQL, `ruff check .`, `ruff format --check .`, `mypy .`, controllo migrazioni superati; migrazione `core.0021_analysisrun_trial` applicata. Immagini web/GPU aggiornate e comando GPU visibile. Nessuna run reale creata o pubblicata.
-- **Stato precedente utile:** ASR, diarizzazione, embedding e VLM 6 hanno delta VRAM misurati sul profilo 1, ma `benchmark_passed=False` ed `enabled=False`. Il VLM 6 ha prodotto un JSON valido e due errori qualitativi; [evidenze e limiti](../docs/prove-reali-M04-esiti-2026-10-08.md). Il backup ripristinato e il caso parlato 7 sono già verificati.
-- **Stato milestone:** M01–M03 funzionalmente complete; M00 e M04–M08 aperte. M00 richiede ancora ascolto per classificare parlato difficile, musica e interviste. M04 richiede revisione qualitativa, approvazione licenze e lotto reale.
-- **Prossimo passo concreto:** creare un `PromptVersion` visivo, poi una run `phased` non pubblicata sui video del campione con i record 2/4/1/6; preprocessare, costruire ed eseguire il lotto con `run_phased_trial`, esportare evidenze e valutare qualità, tempi e picco VRAM. Non segnare il benchmark superato prima della revisione.
+- **Ultimo aggiornamento:** 2026-10-09.
+- **Obiettivo raggiunto:** eseguite due prove `phased` reali, entrambe non pubblicate, con modelli 2/4/1/6 inattivi. La run 4 ha completato il primo lotto di sette clip con errori visivi; la run 5, con `PromptVersion` 2 e nuovo snapshot, ha completato una clip breve con 1/1 scena descritta e indicizzata. [Prima prova](../docs/prove-reali-M04-phased-2026-10-08.md); [seconda prova](../docs/prove-reali-M04-phased-2026-10-09.md).
+- **Verifiche:** run 5, batch 2 `complete`, 6/6 passi completi, zero errori; durata 104,808 s; 266 campioni GPU, 640→9169 MiB (delta 8529 MiB). Output strutturato valido, ma qualità visiva ancora insufficiente: persona e sguardi attribuiti senza supporto nel fotogramma. `benchmark_passed=False`, `enabled=False`; nessuna pubblicazione.
+- **Diagnosi utile:** nella run 4 vLLM ha emesso JSON incompleto e spazi fino al limite di 1024 token; la validazione ha respinto correttamente l'output. Conservare la run come evidenza, senza cambiare lo snapshot. Restano da valutare le altre clip e i due video lunghi.
+- **Stato milestone:** M01–M03 funzionalmente complete; M00 e M04–M08 aperte. Per M00 sono pronte [cinque clip di ascolto](../demo/README.md); servono ancora conferme umane su musica, interviste, parlato difficile e silenzi. Per M04 servono qualità visiva verificata, lotto più ampio e approvazione amministrativa delle [licenze](../docs/prove-reali-M04-licenze-2026-10-08.md).
+- **Prossimo passo concreto:** correggere il prompt visivo per vietare conteggi e intenzioni non osservabili, creare una nuova versione e snapshot, poi ripetere una prova isolata non pubblicata su scene rappresentative. Confrontare output e fotogrammi prima di estendere il lotto; non approvare il benchmark né abilitare i modelli finché la qualità non è verificata.
 
 ## Fonti e perimetro
 
