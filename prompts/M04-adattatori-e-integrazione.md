@@ -6,6 +6,15 @@
 
 ## Attività
 
+**Diagnostica VLM 2026-10-09:** il campo float `confidence` dello schema
+visivo blocca la generazione dopo `readable_text`; anche senza limiti numerici
+la risposta esaurisce 1024 token in spazi. Il livello di certezza è ora una
+categoria obbligatoria (`bassa`/`media`/`alta`), conforme al contratto tecnico.
+Su tre fotogrammi della run 8 la richiesta isolata termina con 3/3 JSON validi
+in 123–241 token. Restano attribuzioni visive non supportate e manca una
+nuova run versionata; nessun modello è stato abilitato o pubblicato.
+[Evidenze](../docs/prove-reali-M04-phased-2026-10-09-array-limit.md#diagnostica-del-campo-di-certezza).
+
 **Diagnostica client 2026-10-09:** le risposte VLM con `finish_reason=length`
 sono ora classificate come `truncated_structured_output`; altri motivi di
 terminazione diversi da `stop` sono `unexpected_completion`. Il client non

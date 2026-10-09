@@ -45,3 +45,30 @@ questa modifica e riporta ancora il vecchio codice. Verifiche del codice:
 17 test mirati passati, Ruff check/format e mypy superati. La distinzione
 diagnostica richiede una nuova immagine e una nuova run per essere osservata
 nella pipeline; non migliora la qualità né autorizza la pubblicazione.
+
+## Diagnostica del campo di certezza
+
+Una prova isolata, senza scritture nel DB, ha riutilizzato il modello, il
+prompt e i fotogrammi della run 8. Sul video 5, lo schema senza il campo
+numerico `confidence` termina con JSON valido in 114 token; lo stesso schema
+con un float `confidence` non vincolato si interrompe di nuovo dopo
+`readable_text`, seguito da spazi fino a 1024 token. Questo isola il problema
+nel campo float dello schema usato con il runtime attuale.
+
+Sostituendo il float con il campo categoriale obbligatorio `certainty_level`
+(`bassa`/`media`/`alta`) e aggiornando la sola istruzione relativa alla
+certezza nella richiesta diagnostica, le tre scene terminano con
+`finish_reason=stop` e JSON validi: video 5 in 123 token, video 7 in 172,
+video 9 in 241. I risultati restano in `.work/trials/run-8/certainty-v*.json`,
+fuori da Git. Il codice usa ora lo schema categoriale, come annotato nella
+[decisione](decisions/2026-10-09-livello-certezza-visiva.md).
+
+La revisione dei tre fotogrammi mostra ancora errori qualitativi: sul video 5
+una porzione di corpo viene contata come persona (`people_count=1`); sul video
+7 i cani sono descritti come cuccioli e gli occhiali della persona non sono
+verificabili con sicurezza; sul video 9 il conteggio di dieci persone e
+l'azione di entrare in acqua non sono sicuri dal singolo fotogramma. La
+categoria `alta` prodotta in tutti e tre i casi non è una probabilità
+calibrata. Non abilitare il modello né pubblicare una run in base a questa
+diagnostica. La prossima verifica è una nuova versione del prompt, un nuovo
+snapshot e una breve run indicizzata con revisione umana.

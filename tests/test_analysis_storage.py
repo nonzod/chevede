@@ -121,7 +121,7 @@ def description() -> VisualDescription:
         people_count=0,
         actions=[],
         readable_text=[],
-        confidence=0.8,
+        certainty_level="alta",
     )
 
 

@@ -30,3 +30,4 @@
 - [Prova `phased` prima dell'attivazione](2026-10-08-prova-phased-senza-attivazione.md)
 - [Prova di backup e ripristino](2026-10-08-prova-backup-ripristino.md)
 - [Pulizia dei temporanei dopo l'indicizzazione](2026-10-08-pulizia-temporanei.md)
+- [Livello di certezza visiva categoriale](2026-10-09-livello-certezza-visiva.md)

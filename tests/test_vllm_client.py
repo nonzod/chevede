@@ -8,6 +8,7 @@ import pytest
 from pydantic import BaseModel, ConfigDict
 
 from chevede.adapters.vllm import GenerationSettings, VllmClient, VllmFailure, post_json
+from chevede.core.analysis_storage import VisualDescription
 from chevede.core.configuration import ModelSnapshot
 from chevede.core.configuration_service import (
     build_configuration_payload,
@@ -93,6 +94,30 @@ def test_visual_array_limit_is_sent_and_checked(tmp_path: Path) -> None:
     assert "maxItems" not in VisualList.model_json_schema()["properties"]["visible_elements"]
 
 
+def test_visual_certainty_uses_a_bounded_category_in_structured_output(tmp_path: Path) -> None:
+    frame = tmp_path / "frame.jpg"
+    frame.write_bytes(b"\xff\xd8\xffexample")
+    content = json.dumps(
+        {
+            "description": "Un gatto sul pavimento",
+            "environment": "interno",
+            "visible_elements": ["gatto"],
+            "people_count": None,
+            "actions": [],
+            "readable_text": [],
+            "certainty_level": "media",
+        }
+    )
+    transport = MagicMock(return_value=response(content))
+    result = make_client(transport).describe("Descrivi", VisualDescription, [frame])
+    assert result.certainty_level == "media"
+    properties = transport.call_args.args[1]["response_format"]["json_schema"]["schema"][
+        "properties"
+    ]
+    assert properties["certainty_level"]["enum"] == ["bassa", "media", "alta"]
+    assert "confidence" not in properties
+
+
 @pytest.mark.parametrize(
     "raw",
     [
@@ -118,7 +143,9 @@ def test_invalid_or_truncated_output_fails_without_retry(raw: bytes) -> None:
     [("length", "truncated_structured_output"), ("tool_calls", "unexpected_completion")],
 )
 def test_non_stop_finish_reason_is_classified(finish: str, code: str) -> None:
-    transport = MagicMock(return_value=response('{"visible_content":"mare","people":0}', finish=finish))
+    transport = MagicMock(
+        return_value=response('{"visible_content":"mare","people":0}', finish=finish)
+    )
     with pytest.raises(VllmFailure) as caught:
         make_client(transport).complete("Descrivi", Description)
     assert caught.value.code == code

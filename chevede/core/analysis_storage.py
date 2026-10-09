@@ -36,7 +36,7 @@ class VisualDescription(BaseModel):
     people_count: int | None = Field(ge=0)
     actions: list[str]
     readable_text: list[str]
-    confidence: float = Field(ge=0, le=1, allow_inf_nan=False)
+    certainty_level: Literal["bassa", "media", "alta"]
 
     def search_text(self) -> str:
         return "\n".join(
