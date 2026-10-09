@@ -1,5 +1,8 @@
 # Campione di valutazione
 
+Il [percorso minimo del POC](POC.md) indica le verifiche necessarie per una
+prima demo utilizzabile e distingue la taratura che può seguire.
+
 Inserire i video in `demo/video/` e le domande con i risultati attesi in
 `demo/prompts/casi.md`. Il campione deve coprire audio difficile, silenzi,
 musica, interviste, video lunghi e codec diversi. Annotare per ogni video il
