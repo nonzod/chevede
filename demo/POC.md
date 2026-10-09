@@ -7,6 +7,18 @@ validi. La revisione visiva è però negativa e la run **non è pubblicata**.
 La precedente run 8 è `with_errors`. Nessuna delle due va presentata come
 ricerca chat riuscita; le prove non certificano ancora i modelli sul profilo.
 
+**Distanza dalla demo usabile:** la pipeline ha già prodotto una run completa
+su tre clip; manca la prova del percorso *ricerca → risposta* su una run
+pubblicata. Servono, nell'ordine: (1) tre descrizioni visive fedeli ai video,
+(2) ascolto dei segmenti audio inclusi e decisione sul loro uso, (3) conferma
+del committente per modelli e video e revisione delle licenze, (4) misura del
+picco GPU di un lotto rappresentativo e approvazione dei quattro modelli sul
+profilo, (5) nuova run completa, pubblicazione e prova delle tre query con
+permessi. Non c'è ancora una stima affidabile in giorni: il numero di cicli
+necessari dipende soprattutto dall'esito della nuova prova VLM. Il primo POC
+può avere copertura limitata e risposte poco raffinate, purché i fatti mostrati
+siano veri, i risultati siano rintracciabili nel catalogo e i permessi tengano.
+
 Questa checklist riguarda una demo circoscritta a clip rappresentative del
 campione. Annotare prima i video selezionati, le domande e gli attesi in
 [prompts/casi.md](prompts/casi.md); non occorre elaborare il film lungo per
@@ -63,8 +75,11 @@ superata.
   respingendo identità, luoghi, azioni, conteggi o scritte non sostenuti.
   Ripetere in una nuova run se cambiano prompt, modello o parametri. Vedere
   la [diagnosi successiva](../docs/prove-reali-M04-diagnosi-prompt-conservativo-2026-10-09.md).
-- [ ] Esaminare gli output audio e gli embedding della stessa run. Registrare
-  errori e minuti sui video scelti nel rapporto della
+- [ ] Ascoltare i tre segmenti audio dei video 7 e 9 inclusi nella run 10;
+  confrontare parole, tempi e voci con il video originale. Il video 5 non ha
+  segmenti. Controllare che gli embedding delle scene e degli eventuali
+  blocchi parlato della nuova run siano presenti. Registrare errori e minuti
+  sui video scelti nel rapporto della
   [prova reale](../docs/prove-reali-M04.md), senza attribuire un risultato
   positivo ai soli test con fake.
 - [ ] Far decidere al committente la verifica delle licenze, inclusa
@@ -72,10 +87,13 @@ superata.
   revisione, checksum e decisione per ciascun modello. La
   [ricognizione delle licenze](../docs/prove-reali-M04-licenze-2026-10-08.md)
   non è un'approvazione.
-- [ ] Misurare e registrare benchmark e VRAM dei modelli sul profilo in uso.
-  Solo dopo licenza e benchmark approvati, il superutente può attivare le
-  verifiche modello/profilo nell'admin. Non attivare i modelli per aggirare
-  una prova fallita.
+- [ ] Campionare il picco GPU durante un lotto rappresentativo e verificare
+  che il cambio di fase liberi abbastanza memoria. I delta VRAM dei quattro
+  modelli sono già registrati, ma il controllo prima del VLM non misura il
+  picco del lotto. Registrare esito qualitativo e benchmark per ciascun
+  modello sul profilo in uso. Solo dopo licenza e benchmark approvati, il
+  superutente può attivare le verifiche modello/profilo nell'admin. Non
+  attivare i modelli per aggirare una prova fallita.
 
 ## 2. Completare e pubblicare una run
 
@@ -92,6 +110,11 @@ superata.
   e il passo `indicizzato` completo per ciascun video selezionato; una run di
   prova richiede anche tutti i modelli abilitati sul profilo. Registrare ID,
   hash dello snapshot e data della run pubblicata.
+- [ ] Eseguire `preflight_chat_smoke` nel container `web` con
+  `--authorized-user`, `--denied-user` e `--video-id` ripetuto per i tre video,
+  usando due utenti attivi già creati. Il comando deve trovare una sola
+  run completa pubblicata, embedding visivi per i tre video e accesso ai soli
+  video previsti. Il suo esito non sostituisce le domande nella UI.
 
 ## 3. Prova di accettazione della demo
 
@@ -113,3 +136,6 @@ e chat simultanee, la taratura del ranking e delle soglie, il confronto
 `coresident`, l'ascolto completo del campione audio e il riconoscimento del
 canto restano verifiche successive. Le funzioni richieste dai casi che non
 sono ancora implementate vanno dichiarate come tali durante la demo.
+La stabilità e il picco del lotto **scelto per la demo** restano invece nel
+gate del profilo sopra indicato; non servono ora benchmark di capacità
+sull'intero archivio o precisione sui casi fuori campione.
