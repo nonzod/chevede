@@ -6,6 +6,13 @@
 
 ## Attività
 
+**Seconda prova `phased` 2026-10-09:** nuovo prompt visivo 2 e snapshot della
+run 5 non pubblicata. Sul video 5 (4,139 s) il lotto isolato ha completato
+una scena con JSON strict valido e indicizzazione; picco GPU 9169 MiB.
+La [revisione del fotogramma](../docs/prove-reali-M04-phased-2026-10-09.md)
+trova ancora una persona e sguardi non verificabili. Il modello non supera la
+verifica qualitativa; abilitazione, benchmark e pubblicazione restano sospesi.
+
 **Prima prova `phased` 2026-10-08:** run 4 non pubblicata, lotto 1 sui sette
 clip brevi completato `with_errors`: audio ed embedding trascrizioni riusciti,
 2 descrizioni visive su 14 scene, 7 unità rifiutate per JSON incompleto.
@@ -73,7 +80,8 @@ ai modelli della run e alle misure del profilo. Proxy vLLM e integrazione con
 - [x] Campionare il picco VRAM del VLM 6 su una richiesta reale e registrare il delta sul profilo 1 senza abilitarlo; la prova del lotto resta aperta.
 - [x] Preparare un percorso di prova `phased` per modelli misurati ma inattivi, con esecuzione isolata e pubblicazione bloccata fino all'attivazione; test con fake, lotto reale da eseguire.
   - [x] Eseguire il primo lotto breve non pubblicato e conservare rapporto e campionamento GPU; esito con errori visivi documentato.
-  - [ ] Riprovare il VLM con nuovo snapshot immutabile, poi completare la revisione qualitativa e i video lunghi.
+  - [x] Riprovare il VLM con nuovo prompt e snapshot immutabile sul video breve; JSON valido, ma attribuzioni visive non supportate.
+  - [ ] Correggere e verificare la qualità visiva, poi completare la revisione degli altri clip e dei video lunghi.
 - [x] Provare un primo backup/ripristino di database e fotogrammi; registrare le decisioni in `docs/decisions/`. [Prova isolata del 2026-10-08](../docs/decisions/2026-10-08-prova-backup-ripristino.md): 1.794 fotogrammi e conteggi DB verificati.
 
 ## Domande da fare qui
