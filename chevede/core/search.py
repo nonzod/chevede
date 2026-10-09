@@ -291,6 +291,11 @@ def hybrid_search(
             selected = dict(best)
             if anchor is not None:
                 selected[anchor.constraint_index] = anchor
+            display_anchor = anchor or max(
+                (item for item in selected.values() if item.start_ms is not None),
+                key=lambda item: item.score,
+                default=None,
+            )
             score = sum(item.score for item in selected.values())
             results.append(
                 SearchResult(
@@ -300,8 +305,8 @@ def hybrid_search(
                     archive=video.archive.name,
                     filename=video.filename,
                     path=video.file_path,
-                    start_ms=anchor.start_ms if anchor is not None else None,
-                    end_ms=anchor.end_ms if anchor is not None else None,
+                    start_ms=display_anchor.start_ms if display_anchor is not None else None,
+                    end_ms=display_anchor.end_ms if display_anchor is not None else None,
                     score=score,
                     uncertain=any(
                         item.score < config["search_uncertain_score"] for item in selected.values()

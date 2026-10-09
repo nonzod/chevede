@@ -144,6 +144,52 @@ def test_rrf_combines_dense_and_lexical_ranks_and_keeps_db_metadata() -> None:
 
 
 @pytest.mark.django_db
+def test_video_granularity_keeps_evidence_minute() -> None:
+    user, run, record, video, _ = fixture()
+    scene(run, record, video, "mare", position=61)
+    query = plan()
+    query.granularita = "video"
+    embeddings = QueryEmbeddings(record.pk, lambda texts: [vector() for _ in texts])
+
+    results = hybrid_search(user, query, embeddings)
+    assert len(results) == 1
+    assert results[0].start_ms == 61_000
+    assert results[0].evidence[0].start_ms == 61_000
+
+    catalog_query = plan("catalogo", "Barca")
+    catalog_query.granularita = "video"
+    catalog_results = hybrid_search(user, catalog_query, None)
+    assert len(catalog_results) == 1
+    assert catalog_results[0].start_ms is None
+
+
+@pytest.mark.django_db
+def test_video_granularity_uses_highest_scoring_timed_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    user, run, record, video, _ = fixture()
+    weaker = scene(run, record, video, "primo", position=61)
+    stronger = scene(run, record, video, "secondo", position=120)
+
+    def rank_source(
+        source: str, text: str, vector: list[float], **kwargs: Any
+    ) -> list[tuple[int, float]]:
+        return [(weaker.pk, 0.1)] if text == "primo" else [(stronger.pk, 0.5)]
+
+    monkeypatch.setattr("chevede.core.search._rank_source", rank_source)
+    query = plan("visivo", "primo")
+    query.vincoli.append(Constraint(fonte="visivo", testo="secondo"))
+    query.granularita = "video"
+
+    results = hybrid_search(
+        user, query, QueryEmbeddings(record.pk, lambda texts: [vector() for _ in texts])
+    )
+    assert len(results) == 1
+    assert results[0].start_ms == 120_000
+    assert {item.start_ms for item in results[0].evidence} == {61_000, 120_000}
+
+
+@pytest.mark.django_db
 def test_filters_and_permissions_are_applied_before_candidate_limit() -> None:
     user, run, record, video, hidden = fixture()
     for n in range(5):

@@ -16,12 +16,12 @@ from chevede.core.search import QueryEmbeddings, hybrid_search
 def test_chat_index_shows_when_search_is_available(client: Client) -> None:
     user = get_user_model().objects.create_user(username="visitor", password="unused")
     client.force_login(user)
-    unavailable = client.get(reverse("conversations"))
+    unavailable = client.get(reverse("chat"))
     assert "La ricerca sarà disponibile" in unavailable.content.decode()
     assert "Nuova conversazione</button>" not in unavailable.content.decode()
 
     fixture()
-    available = client.get(reverse("conversations"))
+    available = client.get(reverse("chat"))
     assert "La ricerca sarà disponibile" not in available.content.decode()
     assert "Nuova conversazione</button>" in available.content.decode()
 

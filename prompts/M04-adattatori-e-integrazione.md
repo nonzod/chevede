@@ -109,6 +109,7 @@ ai modelli della run e alle misure del profilo. Proxy vLLM e integrazione con
 - [x] Verificare con fake contratti, output validati, errori e sequenza delle fasi, inclusi unload, cache CUDA e controllo VRAM; usare il proxy ristretto per il controllo vLLM.
 - [ ] Verificare segmenti, turni anonimi e descrizioni visive senza attribuire identità o luoghi non verificati.
   - [x] Esportare facoltativamente segmenti, voci anonime e descrizioni delle scene nel rapporto JSON, per consentire la revisione qualitativa della run.
+  - [x] Controllare integrità e anonimato dei 25 segmenti della run 4; ascolto dei video 7/8/9 ancora necessario per la qualità. [Esito](../docs/prove-reali-M04-audio-2026-10-09.md).
 - [x] Preparare prove reali riproducibili per modelli selezionati dal registro e profili configurabili, partendo dalla macchina disponibile. Procedura e raccolta evidenze verificate con fake; esecuzione reale pendente.
 - [ ] Raccogliere, quando si eseguono prove reali, tempi, VRAM e qualità come dati del profilo; registrare incompatibilità o memoria insufficiente senza ridurre il supporto previsto per altri hardware.
 - [x] Registrare sul profilo 1 i delta VRAM osservati per ASR, diarizzazione ed embedding, mantenendo le verifiche non abilitate e il benchmark non superato; qualità e picchi rappresentativi ancora da valutare.
@@ -117,6 +118,7 @@ ai modelli della run e alle misure del profilo. Proxy vLLM e integrazione con
   - [x] Eseguire il primo lotto breve non pubblicato e conservare rapporto e campionamento GPU; esito con errori visivi documentato.
   - [x] Riprovare il VLM con nuovo prompt e snapshot immutabile sul video breve; JSON valido, ma attribuzioni visive non supportate.
   - [x] Eseguire la run 10 su tre clip con immagine GPU aggiornata: JSON `certainty_level` 3/3, indicizzazione completa, revisione visiva negativa documentata.
+  - [x] Provare il prompt conservativo sui tre fotogrammi della run 10: JSON valido 3/3, ma persistono inferenze non supportate e certezza `alta`; prova diagnostica non promossa. [Esito](../docs/prove-reali-M04-diagnosi-prompt-conservativo-2026-10-09.md).
   - [ ] Correggere e verificare la qualità visiva, poi completare la revisione degli altri clip e dei video lunghi.
 - [x] Provare un primo backup/ripristino di database e fotogrammi; registrare le decisioni in `docs/decisions/`. [Prova isolata del 2026-10-08](../docs/decisions/2026-10-08-prova-backup-ripristino.md): 1.794 fotogrammi e conteggi DB verificati.
 
