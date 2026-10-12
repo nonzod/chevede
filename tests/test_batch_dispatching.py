@@ -5,7 +5,12 @@ from django.db import connection
 from django.utils import timezone
 from test_analysis_storage import fixture
 
-from chevede.core.configuration import ConfigurationPayload, GpuSnapshot, PromptSnapshot
+from chevede.core.configuration import (
+    ConfigurationPayload,
+    GpuSnapshot,
+    PromptSnapshot,
+    SettingSnapshot,
+)
 from chevede.core.configuration_service import get_configuration_snapshot
 from chevede.core.models import (
     AnalysisBatch,
@@ -104,6 +109,28 @@ def test_unvalidated_models_and_incomplete_preprocessing_are_not_dispatched() ->
     PipelineStep.objects.filter(run=run, unit_key="scenes").update(status="failed")
     assert dispatch_ready_batches() == []
     assert not run.batches.exists()
+
+
+@pytest.mark.django_db
+def test_speech_dispatch_does_not_require_visual_model_or_scene_preprocessing() -> None:
+    run = ready_run()
+    payload = ConfigurationPayload.model_validate(run.configuration.payload)
+    payload.settings["analysis_sources"] = SettingSnapshot(version=2, value="speech")
+    payload.models.pop("visual")
+    payload.prompts.pop("visual")
+    # La run è immutabile dopo la creazione: costruire una nuova run con lo snapshot parlato.
+    speech_run = AnalysisRun.objects.create(
+        name="speech-dispatch", configuration=get_configuration_snapshot(payload)
+    )
+    for item in run.videos.all():
+        RunVideo.objects.create(run=speech_run, video=item)
+        PipelineStep.objects.create(
+            run=speech_run, video=item, name="preprocessing", unit_key="audio", status="complete"
+        )
+    speech_run.status = "running"
+    speech_run.save()
+
+    assert dispatch_next_batch(speech_run.pk) is not None
 
 
 @pytest.mark.django_db

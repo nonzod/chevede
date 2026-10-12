@@ -16,3 +16,12 @@ Per un POC eseguito localmente, le schede non indicano un divieto generale di us
 **Decisione amministrativa necessaria:** il committente deve confermare che il POC userà i quattro modelli in locale per la dimostrazione al cliente, che i video del campione possono essere mostrati, e chi ha accettato le condizioni di accesso pyannote. Il superutente può allora registrare nell'admin l'avvenuta revisione licenza per i record 1, 2, 4 e 6. L'attivazione resta subordinata anche al benchmark e alla qualità della run; non deriva da questa nota.
 
 **Controllo del registro, 2026-10-09:** per i record 1, 2, 4 e 6 sul profilo 1, `license_reviewed_at` è ancora assente. La corrispondenza documentale è verificata; il gate di approvazione amministrativa resta aperto. Nessuna azione di revisione o abilitazione è stata eseguita durante questo controllo.
+
+**Aggiornamento 2026-10-12:** Nicola Tomassoni ha confermato di aver accettato
+le condizioni di accesso pyannote e ha approvato l'uso locale dei modelli
+1, 2 e 4 per la demo parlata dopo l'ascolto della clip Boris e la prova GPU
+documentata nel [rapporto parlato](prove-reali-M04-parlato-2026-10-09.md).
+I checksum locali dei tre modelli sono stati ricalcolati e coincidono con il
+registro. La revisione e l'attivazione sul profilo 1 sono state registrate
+dall'account superutente `admin` sotto questa autorizzazione. Il modello
+visivo 6 non è stato approvato né abilitato.

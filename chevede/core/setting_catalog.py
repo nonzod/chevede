@@ -21,6 +21,14 @@ class SettingDefinition:
 
 CATALOG: tuple[SettingDefinition, ...] = (
     SettingDefinition(
+        "analysis_sources",
+        "string",
+        "full",
+        "next_batch",
+        True,
+        {"choices": ["full", "speech"]},
+    ),
+    SettingDefinition(
         "batch_dispatch_cron",
         "string",
         "*/2 * * * *",

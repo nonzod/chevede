@@ -272,9 +272,21 @@ def mark_video_indexed(batch_id: int, video_id: int) -> PipelineStep:
     if step.status == PipelineStep.Status.COMPLETE:
         return step
     _require(step, "transcript_embedding")
-    _require(step, "visual_embedding")
+    speech_only = (
+        step.run.configuration.payload.get("settings", {}).get("analysis_sources", {}).get("value")
+        == "speech"
+    )
+    if not speech_only:
+        _require(step, "visual_embedding")
+    if (
+        speech_only
+        and not TranscriptChunk.objects.filter(
+            run_id=step.run_id, video_id=video_id, config_hash=step.config_hash
+        ).exists()
+    ):
+        raise ValidationError("Il video non contiene blocchi di parlato indicizzabili")
     record = model_for_run(step.run, "embedding")
-    for model in (TranscriptChunk, Scene):
+    for model in (TranscriptChunk,) if speech_only else (TranscriptChunk, Scene):
         for document in model.objects.filter(run_id=step.run_id, video_id=video_id):
             if document.embedding is None or document.embedding_model_id != record.pk:
                 raise ValidationError("Documento privo di embedding della run")

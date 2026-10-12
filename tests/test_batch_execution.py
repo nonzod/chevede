@@ -5,12 +5,14 @@ from pathlib import Path
 from typing import Any, Literal
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 from test_analysis_storage import description, fixture, vector
 
 from chevede.adapters.contracts import Segment, Turn
 from chevede.adapters.fakes import FakeDiarizer, FakeTranscriber
 from chevede.adapters.runtime import AnalysisFailure
+from chevede.core.analysis_storage import mark_video_indexed
 from chevede.core.batch_execution import execute_batch
 from chevede.core.configuration import GpuSnapshot
 from chevede.core.configuration_service import get_configuration_snapshot
@@ -74,7 +76,10 @@ class Runtime:
 
 
 def prepared(
-    tmp_path: Path, *, strategy: Literal["phased", "coresident"] = "phased"
+    tmp_path: Path,
+    *,
+    strategy: Literal["phased", "coresident"] = "phased",
+    sources: Literal["full", "speech"] = "full",
 ) -> tuple[AnalysisBatch, Video]:
     from chevede.core.configuration import ConfigurationPayload
 
@@ -82,6 +87,10 @@ def prepared(
     payload = ConfigurationPayload.model_validate(original.run.configuration.payload)
     payload.hardware.gpus = [GpuSnapshot(device_index=3, vram_mib=10000)]
     payload.hardware.strategy = strategy
+    if sources == "speech":
+        from chevede.core.configuration import SettingSnapshot
+
+        payload.settings["analysis_sources"] = SettingSnapshot(version=1, value="speech")
     run = AnalysisRun.objects.create(
         name="gpu-run", configuration=get_configuration_snapshot(payload)
     )
@@ -127,6 +136,34 @@ def test_batch_runs_phases_and_repeated_execution_performs_no_inference(tmp_path
     previous = list(runtime.calls)
     execute_batch(batch.pk, 3, runtime, work_root=tmp_path)
     assert runtime.calls == previous
+
+
+@pytest.mark.django_db
+def test_speech_run_indexes_transcript_without_visual_inference(tmp_path: Path) -> None:
+    batch, video = prepared(tmp_path, sources="speech")
+    runtime = Runtime()
+
+    result = execute_batch(batch.pk, 3, runtime, work_root=tmp_path)
+
+    assert result.status == "complete"
+    assert batch.run.scenes.filter(embedding__isnull=False).count() == 0
+    assert TranscriptChunk.objects.filter(run=batch.run, embedding__isnull=False).exists()
+    assert "visual" not in runtime.calls
+    assert not PipelineStep.objects.filter(run=batch.run, name="visual_embedding").exists()
+    assert PipelineStep.objects.get(run=batch.run, video=video, name="indexed").status == "complete"
+
+
+@pytest.mark.django_db
+def test_speech_run_cannot_index_video_without_transcript_chunks(tmp_path: Path) -> None:
+    batch, video = prepared(tmp_path, sources="speech")
+    batch.status = AnalysisBatch.Status.RUNNING
+    batch.save(update_fields=["status"])
+    PipelineStep.objects.create(
+        run=batch.run, video=video, name="transcript_embedding", status="complete"
+    )
+
+    with pytest.raises(ValidationError, match="blocchi di parlato"):
+        mark_video_indexed(batch.pk, video.pk)
 
 
 @pytest.mark.django_db

@@ -22,8 +22,15 @@ def dispatch_next_batch(run_id: int) -> int | None:
         return None
     payload = run.configuration.payload
     indices = [gpu["device_index"] for gpu in payload["hardware"]["gpus"]]
-    roles = {"asr", "diarization", "embedding", "visual"}
-    if not indices or not roles.issubset(payload["models"]) or "visual" not in payload["prompts"]:
+    speech_only = payload.get("settings", {}).get("analysis_sources", {}).get("value") == "speech"
+    roles = {"asr", "diarization", "embedding"}
+    if not speech_only:
+        roles.add("visual")
+    if (
+        not indices
+        or not roles.issubset(payload["models"])
+        or (not speech_only and "visual" not in payload["prompts"])
+    ):
         return None
     records = {model_for_run(run, role).pk for role in roles}
     validated = dict(

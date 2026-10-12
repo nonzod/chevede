@@ -15,11 +15,14 @@ from chevede.core.run_service import create_analysis_run
 from chevede.core.setting_catalog import seed_system_settings
 
 
-def fixture(gpus: int = 1) -> tuple[AnalysisRun, list[Video]]:
+def fixture(gpus: int = 1, *, sources: str = "full") -> tuple[AnalysisRun, list[Video]]:
     seed_system_settings()
     setting = SystemSetting.objects.get(key="batch_video_hours")
     setting.value = 1.0
     setting.save()
+    source_setting = SystemSetting.objects.get(key="analysis_sources")
+    source_setting.value = sources
+    source_setting.save()
     profile = HardwareProfile.objects.create(name="batch-profile")
     for index in range(gpus):
         HardwareGpu.objects.create(profile=profile, device_index=index, vram_mib=1000 * (index + 1))
@@ -93,3 +96,17 @@ def test_builder_skips_incomplete_missing_and_invalid_duration_but_accepts_no_au
     batch = build_next_batch(run.pk)
     assert batch is not None
     assert list(batch.batch_videos.values_list("video_id", flat=True)) == [videos[3].pk]
+
+
+@pytest.mark.django_db
+def test_speech_batch_needs_audio_but_not_scenes() -> None:
+    run, videos = fixture(sources="speech")
+    PipelineStep.objects.filter(run=run, unit_key="scenes").delete()
+
+    batch = build_next_batch(run.pk)
+
+    assert batch is not None
+    assert list(batch.batch_videos.values_list("video_id", flat=True)) == [
+        videos[0].pk,
+        videos[1].pk,
+    ]

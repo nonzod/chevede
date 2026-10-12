@@ -1,6 +1,7 @@
 """Grafo della chat: piano validato, ricerca, allargamento dichiarato, evidenze."""
 
 import json
+import re
 from collections.abc import Callable
 from typing import Any, TypedDict
 
@@ -92,10 +93,13 @@ def build_chat_graph(
                     raise
                 reduced = True
         if parsed is None:
+            quoted = re.search(r'«([^»]+)»|“([^”]+)”|"([^"]+)"', state["question"])
+            search_text = next((part for part in quoted.groups() if part), None) if quoted else None
+            search_text = search_text or state["question"]
             parsed = QueryPlan(
                 vincoli=[
-                    Constraint(fonte="visivo", testo=state["question"]),
-                    Constraint(fonte="parlato", testo=state["question"]),
+                    Constraint(fonte="visivo", testo=search_text),
+                    Constraint(fonte="parlato", testo=search_text),
                 ],
                 combinazione="almeno_uno",
                 granularita="scena",

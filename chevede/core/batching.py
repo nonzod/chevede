@@ -36,12 +36,13 @@ def build_next_batch(run_id: int) -> AnalysisBatch | None:
         run=run, name="preprocessing", unit_key="scenes", status="complete"
     ).values("video_id")
     assigned = BatchVideo.objects.filter(batch__run=run).values("video_id")
-    candidates = (
-        run.videos.filter(pk__in=audio, present=True, archive__enabled=True)
-        .filter(pk__in=scenes)
-        .exclude(pk__in=assigned)
-        .order_by("pk")
-    )
+    candidates = run.videos.filter(pk__in=audio, present=True, archive__enabled=True)
+    if (
+        run.configuration.payload.get("settings", {}).get("analysis_sources", {}).get("value")
+        != "speech"
+    ):
+        candidates = candidates.filter(pk__in=scenes)
+    candidates = candidates.exclude(pk__in=assigned).order_by("pk")
     selected: list[Video] = []
     duration = 0
     for video in candidates.iterator():

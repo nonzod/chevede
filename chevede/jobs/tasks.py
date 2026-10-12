@@ -241,25 +241,30 @@ def enqueue_preprocess_video_audio(run_id: int, video_id: int) -> int:
 
 @app.task(queue=CPU_QUEUE)
 def preprocess_video(run_id: int, video_id: int) -> dict[str, object]:
-    from chevede.core.models import PipelineStep, SystemSetting
+    from chevede.core.models import AnalysisRun, PipelineStep, SystemSetting
     from chevede.core.preprocessing import RETRYABLE_PREPROCESS_ERRORS, preprocess_audio
     from chevede.core.scene_preprocessing import RETRYABLE_SCENE_ERRORS, preprocess_scenes
 
     audio = preprocess_audio(run_id, video_id)
-    scenes = preprocess_scenes(run_id, video_id)
+    run = AnalysisRun.objects.select_related("configuration").get(pk=run_id)
+    speech_only = (
+        run.configuration.payload.get("settings", {}).get("analysis_sources", {}).get("value")
+        == "speech"
+    )
+    scenes = None if speech_only else preprocess_scenes(run_id, video_id)
     result: dict[str, object] = {
         "audio_step_id": audio.pk,
         "audio_status": audio.status,
-        "scene_step_id": scenes.pk,
-        "scene_status": scenes.status,
     }
+    if scenes is not None:
+        result.update(scene_step_id=scenes.pk, scene_status=scenes.status)
     retry_limit = SystemSetting.objects.get(key="retry_max_attempts").value
+    retry_candidates = [(audio, RETRYABLE_PREPROCESS_ERRORS)]
+    if scenes is not None:
+        retry_candidates.append((scenes, RETRYABLE_SCENE_ERRORS))
     retryable = [
         step
-        for step, codes in (
-            (audio, RETRYABLE_PREPROCESS_ERRORS),
-            (scenes, RETRYABLE_SCENE_ERRORS),
-        )
+        for step, codes in retry_candidates
         if step.status == PipelineStep.Status.FAILED
         and step.error_code in codes
         and step.attempts < retry_limit

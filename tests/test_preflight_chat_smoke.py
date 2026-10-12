@@ -4,9 +4,9 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from test_hybrid_search import fixture, scene
+from test_hybrid_search import fixture, scene, vector
 
-from chevede.core.models import ChatTurn, Conversation
+from chevede.core.models import ChatTurn, Conversation, TranscriptChunk
 
 
 @pytest.mark.django_db
@@ -74,6 +74,62 @@ def test_preflight_rejects_embedding_from_another_model() -> None:
     embedded_scene.save(update_fields=["embedding_model"])
 
     with pytest.raises(CommandError, match="manca un embedding visivo valido"):
+        call_command(
+            "preflight_chat_smoke",
+            authorized_user=allowed.username,
+            denied_user="denied",
+            video_id=[video.pk],
+            stdout=StringIO(),
+        )
+
+
+@pytest.mark.django_db
+def test_preflight_accepts_speech_run_with_matching_transcript_embedding() -> None:
+    allowed, run, record, video, _ = fixture(sources="speech")
+    get_user_model().objects.create_user(username="denied")
+    TranscriptChunk.objects.create(
+        run=run,
+        video=video,
+        position=0,
+        start_ms=62000,
+        end_ms=64000,
+        text="Tu la firmi senza date",
+        speakers=["Voce 1"],
+        embedding=vector(),
+        embedding_model=record,
+    )
+    output = StringIO()
+
+    call_command(
+        "preflight_chat_smoke",
+        authorized_user=allowed.username,
+        denied_user="denied",
+        video_id=[video.pk],
+        stdout=output,
+    )
+
+    assert "primo blocco 1:02" in output.getvalue()
+    assert "scene 0 | blocchi parlato 1" in output.getvalue()
+
+
+@pytest.mark.django_db
+def test_preflight_rejects_visual_embedding_in_speech_run() -> None:
+    allowed, run, record, video, _ = fixture(sources="speech")
+    get_user_model().objects.create_user(username="denied")
+    TranscriptChunk.objects.create(
+        run=run,
+        video=video,
+        position=0,
+        start_ms=62000,
+        end_ms=64000,
+        text="Tu la firmi senza data",
+        speakers=["Voce 1"],
+        embedding=vector(),
+        embedding_model=record,
+    )
+    scene(run, record, video, "descrizione non revisionata")
+
+    with pytest.raises(CommandError, match="contiene embedding visivi"):
         call_command(
             "preflight_chat_smoke",
             authorized_user=allowed.username,

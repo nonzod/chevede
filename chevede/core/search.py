@@ -30,6 +30,7 @@ class Evidence(BaseModel):
     constraint_index: int
     source: Literal["visivo", "parlato", "catalogo"]
     artifact_id: int
+    segment_id: int | None = None
     start_ms: int | None
     end_ms: int | None
     text: str
@@ -161,6 +162,29 @@ def _catalog_hits(text: str, *, filters: str, params: dict[str, Any]) -> list[tu
 
 
 @transaction.atomic
+def _matched_segments(
+    run_id: int, config_hash: str, chunk_ids: list[int], text: str
+) -> dict[int, tuple[int, int, int, str]]:
+    if not chunk_ids:
+        return {}
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT DISTINCT ON (chunk_id) chunk_id, id, start_ms, end_ms, text
+            FROM core_transcriptsegment
+            WHERE run_id = %s AND config_hash = %s AND chunk_id = ANY(%s)
+              AND to_tsvector('public.chevede_italian', text)
+                  @@ websearch_to_tsquery('public.chevede_italian', %s)
+            ORDER BY chunk_id,
+              ts_rank_cd(to_tsvector('public.chevede_italian', text),
+                         websearch_to_tsquery('public.chevede_italian', %s)) DESC,
+              start_ms, id
+            """,
+            [run_id, config_hash, chunk_ids, text, text],
+        )
+        return {row[0]: (row[1], row[2], row[3], row[4]) for row in cursor.fetchall()}
+
+
 def hybrid_search(
     user: Any,
     plan: QueryPlan,
@@ -216,9 +240,15 @@ def hybrid_search(
             cursor.execute("SELECT set_config(%s, %s, true)", [key, str(value)])
     matches: dict[int, list[Evidence]] = defaultdict(list)
     allowed_videos = accessible_videos(user)
+    speech_only = (
+        run.configuration.payload.get("settings", {}).get("analysis_sources", {}).get("value")
+        == "speech"
+    )
     for index, constraint in enumerate(plan.vincoli):
         sources = _sources(constraint)
         for source in sources:
+            if speech_only and source == "visivo":
+                continue
             if source == "catalogo":
                 hits = _catalog_hits(constraint.testo, filters=filters, params=params)
                 videos = {
@@ -258,17 +288,32 @@ def hybrid_search(
                         run__published=True,
                     )
                 }
+                segments = (
+                    _matched_segments(
+                        run.pk, run.configuration.digest, list(documents), constraint.testo
+                    )
+                    if source == "parlato"
+                    else {}
+                )
                 for pk, score in hits:
                     if pk in documents:
                         doc = documents[pk]
+                        segment = segments.get(pk)
                         matches[doc.video_id].append(
                             Evidence(
                                 constraint_index=index,
                                 source=source,
                                 artifact_id=pk,
-                                start_ms=doc.start_ms,
-                                end_ms=doc.end_ms,
-                                text=doc.description if source == "visivo" else doc.text,
+                                segment_id=segment[0] if segment else None,
+                                start_ms=segment[1] if segment else doc.start_ms,
+                                end_ms=segment[2] if segment else doc.end_ms,
+                                text=(
+                                    segment[3]
+                                    if segment
+                                    else doc.description
+                                    if source == "visivo"
+                                    else doc.text
+                                ),
                                 score=score,
                             )
                         )

@@ -183,6 +183,11 @@ def execute_batch(
         ("visual", "visual", "scene"),
         ("embedding", "visual_embedding", "video"),
     ]
+    if (
+        batch.run.configuration.payload.get("settings", {}).get("analysis_sources", {}).get("value")
+        == "speech"
+    ):
+        phases = phases[:3]
     for role, name, unit_kind in phases:
         with ExitStack() as stack:
             adapter: Any = None

@@ -175,9 +175,9 @@ def test_persisted_analysis_becomes_searchable_only_after_indexing_and_publicati
     results = hybrid_search(
         user, plan, QueryEmbeddings(embedding.pk, lambda texts: [vector() for _ in texts])
     )
-    assert results[0].evidence[0].text == "mare barca"
+    assert results[0].evidence[0].text == "mare"
     assert results[0].path == video.file_path
-    assert results[0].start_ms == 0 and results[0].end_ms == 1800
+    assert results[0].start_ms == 0 and results[0].end_ms == 900
     with pytest.raises(ValidationError):
         save_transcription(batch.pk, video.pk, [])
 

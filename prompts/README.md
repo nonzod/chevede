@@ -2,12 +2,13 @@
 
 ## Punto di ripartenza
 
-- **Ultimo aggiornamento:** 2026-10-09. M04 aperta. Run 10 `trial` completa sui video 5/7/9 ma non pubblicata; nessuna run pubblicata. Modelli 1/2/4/6 e profilo 1 non approvati né abilitati.
-- **Traguardo raggiunto:** [percorso POC](../demo/POC.md) aggiornato con gate e alternative realistiche; `preflight_chat_smoke` ora richiede embedding visivi coerenti con modello e hash per ogni video selezionato. Quattro test mirati, Ruff, mypy e `git diff --check` superati. Sul DB reale il comando si arresta correttamente perché esiste solo `admin`; nessuna modifica al DB.
-- **Qualità visiva:** [diagnostica minimale](../docs/prove-reali-M04-diagnosi-prompt-minimale-2026-10-09.md) eseguita su worker GPU: due prompt, 3/3 JSON validi ciascuno, ma permangono animali/azioni o scritte inferiti e certezza eccessiva. Gate fallito; non promuovere i prompt né pubblicare la run 10. I record `Correction` non cambiano ancora ricerca/chat.
-- **Audio:** [verifica strutturale](../docs/prove-reali-M04-audio-2026-10-09.md) della run 10 superata su tre segmenti dei video 7/9: testo, tempi, full-text e embedding coerenti. Clip WAV preparate in `.work/trials/run-10/audio-review/`; ascolto qualitativo pendente.
-- **Autorizzazione:** il committente ha confermato l'uso locale per demo di video campione e modelli registrati, incluso pyannote. Restano revisione amministrativa licenze/checksum, picco GPU del lotto, benchmark e approvazione dei modelli sul profilo. Solo `admin` nel DB, nessun gruppo demo configurato.
-- **Prossimo passo concreto:** scegliere e implementare un percorso POC circoscritto: (A) parlato verificato sul video Boris, con run che non indicizzi descrizioni visive inattendibili, oppure (B) descrizioni visive curate, versionate e realmente indicizzate con embedding ricalcolati. Poi completare ascolto e verifiche profilo/licenze, creare utenti/gruppi demo, pubblicare solo una run idonea ed eseguire preflight e smoke chat con permessi, titolo, file, percorso e minuto. Tuning ranking, canto e copertura estesa seguono il POC.
+- **Ultimo aggiornamento:** 2026-10-12. M04 aperta; POC parlato Boris utilizzabile in modalità ridotta. `analysis_sources=speech` è versionato in `SystemSetting`; `full` resta il valore corrente per le nuove run.
+- **Run pubblicata:** la run 11 `trial` contiene 37 blocchi trascritti con embedding, senza dati visivi. Nicola Tomassoni ha ascoltato la clip, accettato «senza data», le condizioni pyannote e il benchmark; modelli 1/2/4 abilitati sul profilo 1. La run 12 resta prova non pubblicata; la run 10 visiva resta scartata. [Evidenze](../docs/prove-reali-M04-parlato-2026-10-09.md).
+- **Prova chat:** `preflight_chat_smoke` passato. La domanda `In quale video si dice «Tu la firmi senza date»?` restituisce Boris per primo a 01:03, con titolo, file e percorso dal DB; la UI mostra 01:03 e segnala la modalità ridotta. `demo_denied` non vede risultati né la cronologia altrui. Altri nove intervalli meno pertinenti compaiono nella stessa risposta.
+- **GPU:** run 12, lotto 8, 285 campioni a 500 ms; picco 6564 MiB su 12282 MiB senza errori di fase. Checksum locali dei modelli 1/2/4 verificati. Rapporti in `.work/trials/run-11/` e `.work/trials/run-12/`; credenziali demo solo in `.work/trials/run-11/demo-credentials.txt` (0600).
+- **Verifiche:** suite completa 249 test, Ruff, formattazione, mypy e `git diff --check` passati dopo la localizzazione dei segmenti. Test mirati di ricerca e chat passati.
+- **Pendenti:** qualità visiva e revisione delle altre clip e dei video lunghi per completare M04. La modalità chat con planner/reasoner vLLM e il ranking dei risultati secondari restano da provare e tarare; il modello visivo 6 è disabilitato.
+- **Prossimo passo concreto:** chiudere le verifiche e il commit del POC parlato; poi riprendere la diagnosi della qualità visiva e procedere a M05 secondo le dipendenze delle milestone.
 
 ## Fonti e perimetro
 

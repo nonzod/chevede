@@ -36,6 +36,10 @@ class Command(BaseCommand):
         if len(published) != 1:
             raise CommandError("La prova chat richiede esattamente una run completa pubblicata.")
         run = published[0]
+        speech_only = (
+            run.configuration.payload.get("settings", {}).get("analysis_sources", {}).get("value")
+            == "speech"
+        )
         embedding_model = run.configuration.model_references.filter(role="embedding").first()
         if embedding_model is None:
             raise CommandError(f"Run {run.pk}: modello embedding assente dallo snapshot.")
@@ -73,20 +77,44 @@ class Command(BaseCommand):
                 config_hash=run.configuration.digest,
             ).count()
             spoken = TranscriptChunk.objects.filter(
-                run=run, video=video, embedding__isnull=False
+                run=run,
+                video=video,
+                embedding__isnull=False,
+                embedding_model_id=embedding_model.model_id,
+                config_hash=run.configuration.digest,
             ).count()
+            first_chunk = (
+                TranscriptChunk.objects.filter(
+                    run=run,
+                    video=video,
+                    embedding__isnull=False,
+                    embedding_model_id=embedding_model.model_id,
+                    config_hash=run.configuration.digest,
+                )
+                .order_by("start_ms")
+                .first()
+            )
+            first_artifact = first_chunk if speech_only else first_scene
             minute = (
-                f"{first_scene.start_ms // 60000}:{first_scene.start_ms // 1000 % 60:02d}"
-                if first_scene
+                f"{first_artifact.start_ms // 60000}:{first_artifact.start_ms // 1000 % 60:02d}"
+                if first_artifact
                 else "—"
             )
+            first_label = "primo blocco" if speech_only else "prima scena"
             self.stdout.write(
                 f"Video {video.pk}: {video.title} | {video.filename} | {video.file_path} | "
-                f"prima scena {minute} | scene {visual} | blocchi parlato {spoken} | "
+                f"{first_label} {minute} | scene {visual} | blocchi parlato {spoken} | "
                 f"accesso {authorized.username}={video.pk in allowed_ids}, "
                 f"{denied.username}={video.pk in denied_ids}"
             )
-            if visual == 0:
+            if speech_only and spoken == 0:
+                raise CommandError(f"Video {video.pk}: manca un embedding del parlato valido.")
+            if (
+                speech_only
+                and Scene.objects.filter(run=run, video=video, embedding__isnull=False).exists()
+            ):
+                raise CommandError(f"Video {video.pk}: la run parlata contiene embedding visivi.")
+            if not speech_only and visual == 0:
                 raise CommandError(f"Video {video.pk}: manca un embedding visivo valido.")
         if allowed_ids != selected_ids or denied_ids:
             raise CommandError("Permessi non pronti per la prova autorizzato/negato.")

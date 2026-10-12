@@ -6,6 +6,7 @@ from django.contrib.auth.models import AnonymousUser, Group
 from django.db import connection
 from pydantic import ValidationError
 
+from chevede.core.chat_results import visible_results
 from chevede.core.configuration import ModelSnapshot
 from chevede.core.configuration_service import (
     build_configuration_payload,
@@ -22,6 +23,7 @@ from chevede.core.models import (
     Scene,
     SystemSetting,
     TranscriptChunk,
+    TranscriptSegment,
     Video,
 )
 from chevede.core.query_plan import Constraint, Filters, QueryPlan
@@ -48,7 +50,7 @@ def plan(source: str = "visivo", text: str = "mare") -> QueryPlan:
     )
 
 
-def fixture() -> tuple[Any, AnalysisRun, ModelRecord, Video, Video]:
+def fixture(*, sources: str = "full") -> tuple[Any, AnalysisRun, ModelRecord, Video, Video]:
     seed_system_settings()
     profile = HardwareProfile.objects.create(name="search-test")
     group = Group.objects.create(name="readers")
@@ -81,6 +83,10 @@ def fixture() -> tuple[Any, AnalysisRun, ModelRecord, Video, Video]:
         license_name="fixture",
     )
     payload = build_configuration_payload(profile, model_records={}, prompt_versions={})
+    if sources == "speech":
+        from chevede.core.configuration import SettingSnapshot
+
+        payload.settings["analysis_sources"] = SettingSnapshot(version=2, value="speech")
     payload.models["embedding"] = ModelSnapshot(
         record_id=record.pk,
         revision=record.revision,
@@ -240,6 +246,67 @@ def test_visual_and_spoken_constraints_intersect_per_video_without_crossing_sour
     results = hybrid_search(user, query, encoded)
     assert results
     assert all({item.constraint_index for item in result.evidence} == {0, 1} for result in results)
+
+
+@pytest.mark.django_db
+def test_speech_run_never_returns_visual_evidence() -> None:
+    user, run, record, video, _ = fixture(sources="speech")
+    scene(run, record, video, "mare")
+    TranscriptChunk.objects.create(
+        run=run,
+        video=video,
+        position=0,
+        start_ms=5000,
+        end_ms=10000,
+        text="mare",
+        speakers=["Voce 1"],
+        embedding=vector(),
+        embedding_model=record,
+    )
+    encoded = QueryEmbeddings(record.pk, lambda texts: [vector() for _ in texts])
+
+    assert hybrid_search(user, plan("visivo"), encoded) == []
+    mixed = plan("visivo")
+    mixed.vincoli.append(Constraint(fonte="parlato", testo="mare"))
+    mixed.combinazione = "almeno_uno"
+    results = hybrid_search(user, mixed, encoded)
+    assert len(results) == 1
+    assert {item.source for item in results[0].evidence} == {"parlato"}
+
+
+@pytest.mark.django_db
+def test_spoken_phrase_uses_segment_minute_and_survives_history_refresh() -> None:
+    user, run, record, video, _ = fixture(sources="speech")
+    chunk = TranscriptChunk.objects.create(
+        run=run,
+        video=video,
+        position=0,
+        start_ms=58140,
+        end_ms=82830,
+        text="Dai, tu la firmi senza data, arrivederci",
+        speakers=["Voce 1"],
+        embedding=vector(),
+        embedding_model=record,
+    )
+    segment = TranscriptSegment.objects.create(
+        run=run,
+        video=video,
+        chunk=chunk,
+        position=0,
+        start_ms=63080,
+        end_ms=70880,
+        text="Tu la firmi senza data",
+        speaker="Voce 1",
+        confidence=0.9,
+    )
+    encoded = QueryEmbeddings(record.pk, lambda texts: [vector() for _ in texts])
+
+    result = hybrid_search(user, plan("parlato", "Tu la firmi senza date"), encoded)[0]
+    assert result.start_ms == segment.start_ms
+    assert result.evidence[0].segment_id == segment.pk
+    shown = visible_results(user, run.pk, [result.model_dump(mode="json")])
+    assert shown[0]["start_ms"] == segment.start_ms
+    assert shown[0]["evidence"][0]["text"] == segment.text
 
 
 @pytest.mark.django_db

@@ -106,10 +106,16 @@ def test_graph_widens_with_limit_and_keeps_archive_and_modality() -> None:
 
 def test_reduced_mode_searches_directly_without_reasoning_or_widening() -> None:
     reasoner = Client({})
+    searches: list[QueryPlan] = []
+
+    def search(plan: QueryPlan) -> list[SearchResult]:
+        searches.append(plan)
+        return [result()]
+
     graph = build_chat_graph(
         planner=None,
         reasoner=reasoner,
-        search=lambda plan: [result()],
+        search=search,
         save=lambda state: None,
         checkpointer=InMemorySaver(),
         default_limit=5,
@@ -117,11 +123,17 @@ def test_reduced_mode_searches_directly_without_reasoning_or_widening() -> None:
         max_results=10,
         max_widenings=2,
     )
-    state = graph.invoke(initial(), {"configurable": {"thread_id": "one"}})
+    request = initial()
+    request["question"] = "In quale video si dice «Tu la firmi senza date»?"
+    state = graph.invoke(request, {"configurable": {"thread_id": "one"}})
     assert state["reduced_mode"]
     assert state["widenings"] == []
     assert reasoner.prompts == []
     assert "rationale" not in state["results"][0]
+    assert [item.testo for item in searches[0].vincoli] == [
+        "Tu la firmi senza date",
+        "Tu la firmi senza date",
+    ]
 
 
 @pytest.mark.parametrize("quote,valid", [("Mare", True), ("Venezia", False)])

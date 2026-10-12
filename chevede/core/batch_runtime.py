@@ -33,19 +33,12 @@ class ManagedBatchRuntime:
         ):
             raise AnalysisFailure("coresident_profile_not_validated")
         values = dict(SystemSetting.objects.values_list("key", "value"))
-        binding = VllmBinding.model_validate(values["vllm_gpu_bindings"].get(str(gpu_index), {}))
-        record = model_for_run(batch.run, "visual")
-        candidates = ModelProfileValidation.objects.filter(
-            model=record,
-            profile_id=batch.run.configuration.payload["hardware"]["profile_id"],
-            measured_vram_mib__isnull=False,
+        self.speech_only = (
+            batch.run.configuration.payload.get("settings", {})
+            .get("analysis_sources", {})
+            .get("value")
+            == "speech"
         )
-        if require_validation:
-            candidates = candidates.filter(enabled=True, benchmark_passed=True)
-        validation = candidates.first()
-        if validation is None:
-            raise AnalysisFailure("model_profile_not_validated")
-        self.visual_vram = validation.measured_vram_mib
         self.batch = batch
         self.local, self.requests = local_controller_for_run(
             batch.run,
@@ -54,18 +47,39 @@ class ManagedBatchRuntime:
             require_validation=require_validation,
         )
         self.device = self.local.memory.device  # type: ignore[attr-defined]
-        self.visual = VllmProcess(
-            binding,
-            record,
-            gpu_index,
-            proxy_url=values["docker_proxy_base_url"],
-            timeout=values["docker_proxy_request_timeout_seconds"],
-            startup_timeout=values["vllm_startup_timeout_seconds"],
-            poll_seconds=values["vllm_startup_poll_seconds"],
-        )
-        self.client = client_for_run(batch.run, "visual", base_url=binding.api_base_url)
+        self.visual: VllmProcess | None = None
+        self.client: Any = None
+        self.visual_vram = 0
+        if not self.speech_only:
+            binding = VllmBinding.model_validate(
+                values["vllm_gpu_bindings"].get(str(gpu_index), {})
+            )
+            record = model_for_run(batch.run, "visual")
+            candidates = ModelProfileValidation.objects.filter(
+                model=record,
+                profile_id=batch.run.configuration.payload["hardware"]["profile_id"],
+                measured_vram_mib__isnull=False,
+            )
+            if require_validation:
+                candidates = candidates.filter(enabled=True, benchmark_passed=True)
+            validation = candidates.first()
+            if validation is None:
+                raise AnalysisFailure("model_profile_not_validated")
+            self.visual_vram = validation.measured_vram_mib
+            self.visual = VllmProcess(
+                binding,
+                record,
+                gpu_index,
+                proxy_url=values["docker_proxy_base_url"],
+                timeout=values["docker_proxy_request_timeout_seconds"],
+                startup_timeout=values["vllm_startup_timeout_seconds"],
+                poll_seconds=values["vllm_startup_poll_seconds"],
+            )
+            self.client = client_for_run(batch.run, "visual", base_url=binding.api_base_url)
 
     def _start_visual(self) -> None:
+        if self.visual is None:
+            raise AnalysisFailure("visual_source_disabled")
         running = self.visual.inspect()["running"]
         if not running and self.local.memory.free_mib() < self.visual_vram + self.local.reserve_mib:
             raise AnalysisFailure("insufficient_gpu_memory")
@@ -76,19 +90,24 @@ class ManagedBatchRuntime:
 
     def close(self) -> None:
         try:
-            self.visual.stop()
+            if self.visual is not None:
+                self.visual.stop()
         finally:
             self.local.close()
 
     @contextmanager
     def phase(self, role: str) -> Iterator[Any]:
+        if role == "visual" and self.visual is None:
+            raise AnalysisFailure("visual_source_disabled")
         if self.strategy == "coresident":
             if role == "visual":
                 self.local.close()
-                self._start_visual()
+                if self.visual is not None:
+                    self._start_visual()
                 yield self.client
             else:
-                self._start_visual()
+                if self.visual is not None:
+                    self._start_visual()
                 try:
                     with self.local.unit(self.requests[role]) as adapter:
                         yield adapter
@@ -101,10 +120,12 @@ class ManagedBatchRuntime:
                 self._start_visual()
                 yield self.client
             finally:
+                assert self.visual is not None
                 self.visual.stop()
                 self.local.close()
         else:
-            self.visual.stop()
+            if self.visual is not None:
+                self.visual.stop()
             try:
                 with self.local.unit(self.requests[role]) as adapter:
                     yield adapter

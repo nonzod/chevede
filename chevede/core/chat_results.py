@@ -4,7 +4,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from chevede.core.models import AnalysisRun, Scene, TranscriptChunk
+from chevede.core.models import AnalysisRun, Scene, TranscriptChunk, TranscriptSegment
 from chevede.core.permissions import accessible_videos
 from chevede.core.search import SearchResult
 
@@ -42,6 +42,9 @@ def visible_results(
             continue
         complete = True
         for item in result.evidence:
+            if item.source != "parlato" and item.segment_id is not None:
+                complete = False
+                break
             if item.source == "catalogo":
                 if item.artifact_id != video.pk:
                     complete = False
@@ -59,8 +62,24 @@ def visible_results(
                 if artifact is None:
                     complete = False
                     break
-                item.text = artifact.description if isinstance(artifact, Scene) else artifact.text
-                item.start_ms, item.end_ms = artifact.start_ms, artifact.end_ms
+                if isinstance(artifact, TranscriptChunk) and item.segment_id is not None:
+                    segment = TranscriptSegment.objects.filter(
+                        pk=item.segment_id,
+                        chunk=artifact,
+                        video=video,
+                        run=run,
+                        config_hash=run.configuration.digest,
+                    ).first()
+                    if segment is None:
+                        complete = False
+                        break
+                    item.text = segment.text
+                    item.start_ms, item.end_ms = segment.start_ms, segment.end_ms
+                else:
+                    item.text = (
+                        artifact.description if isinstance(artifact, Scene) else artifact.text
+                    )
+                    item.start_ms, item.end_ms = artifact.start_ms, artifact.end_ms
         if not complete or not result.evidence:
             continue
         if result.start_ms is not None and anchor is not None:
