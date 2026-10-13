@@ -111,3 +111,22 @@ def test_history_rejects_unpublished_run_and_missing_evidence() -> None:
     run.published_at = None
     run.save()
     assert visible_results(user, run.pk, stored) == []
+
+
+@pytest.mark.django_db
+def test_speech_run_explains_missing_visual_index(client: Client) -> None:
+    user, run, _, _, _ = fixture(sources="speech")
+    conversation = Conversation.objects.create(owner=user)
+    ChatTurn.objects.create(
+        conversation=conversation,
+        question="Quali video contengono una scena con il mare?",
+        run=run,
+        status="complete",
+        reduced_mode=True,
+        plan={"vincoli": [{"fonte": "visivo", "testo": "mare"}]},
+        results=[],
+    )
+    client.force_login(user)
+    page = client.get(reverse("conversation", args=[conversation.pk])).content.decode()
+    assert "le scene visive non sono ancora indicizzate" in page
+    assert "Nessuna corrispondenza trovata" not in page

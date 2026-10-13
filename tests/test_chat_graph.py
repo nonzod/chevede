@@ -130,10 +130,42 @@ def test_reduced_mode_searches_directly_without_reasoning_or_widening() -> None:
     assert state["widenings"] == []
     assert reasoner.prompts == []
     assert "rationale" not in state["results"][0]
-    assert [item.testo for item in searches[0].vincoli] == [
-        "Tu la firmi senza date",
-        "Tu la firmi senza date",
+    assert [(item.fonte, item.testo) for item in searches[0].vincoli] == [
+        ("parlato", "Tu la firmi senza date"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("question", "sources"),
+    [
+        ("Quali video contengono una scena con il mare?", ["visivo"]),
+        ("In quali video si vede il mare?", ["visivo"]),
+        ("Dove si dice mare?", ["parlato"]),
+        ("Trova il mare", ["visivo", "parlato"]),
+    ],
+)
+def test_reduced_mode_respects_explicit_source(question: str, sources: list[str]) -> None:
+    searches: list[QueryPlan] = []
+
+    def search(plan: QueryPlan) -> list[SearchResult]:
+        searches.append(plan)
+        return []
+
+    graph = build_chat_graph(
+        planner=None,
+        reasoner=None,
+        search=search,
+        save=lambda state: None,
+        checkpointer=InMemorySaver(),
+        default_limit=5,
+        max_constraints=8,
+        max_results=10,
+        max_widenings=0,
+    )
+    request = initial()
+    request["question"] = question
+    graph.invoke(request, {"configurable": {"thread_id": "one"}})
+    assert [item.fonte for item in searches[0].vincoli] == sources
 
 
 @pytest.mark.parametrize("quote,valid", [("Mare", True), ("Venezia", False)])

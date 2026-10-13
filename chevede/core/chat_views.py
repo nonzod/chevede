@@ -69,7 +69,7 @@ def conversation(request: HttpRequest, conversation_id: UUID) -> HttpResponse:
         else:
             return redirect("conversation", conversation_id=selected.pk)
     turns = []
-    for turn in selected.turns.all():
+    for turn in selected.turns.select_related("run__configuration"):
         results = visible_results(request.user, turn.run_id, turn.results)
         for result in results:
             result["interval"] = minute_label(result["start_ms"])
@@ -77,8 +77,26 @@ def conversation(request: HttpRequest, conversation_id: UUID) -> HttpResponse:
                 result["interval"] += " – " + minute_label(result["end_ms"])
             for evidence in result["evidence"]:
                 evidence["minute"] = minute_label(evidence["start_ms"])
+        run_sources = (
+            turn.run.configuration.payload.get("settings", {})
+            .get("analysis_sources", {})
+            .get("value")
+            if turn.run is not None
+            else None
+        )
+        visual_unavailable = (
+            not results
+            and run_sources == "speech"
+            and bool(turn.plan.get("vincoli"))
+            and all(item.get("fonte") == "visivo" for item in turn.plan["vincoli"])
+        )
         turns.append(
-            {"turn": turn, "results": results, "hidden": bool(turn.results) and not results}
+            {
+                "turn": turn,
+                "results": results,
+                "hidden": bool(turn.results) and not results,
+                "visual_unavailable": visual_unavailable,
+            }
         )
     return render(
         request,

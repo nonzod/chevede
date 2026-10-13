@@ -266,6 +266,7 @@ def test_speech_run_never_returns_visual_evidence() -> None:
     encoded = QueryEmbeddings(record.pk, lambda texts: [vector() for _ in texts])
 
     assert hybrid_search(user, plan("visivo"), encoded) == []
+    assert hybrid_search(user, plan("visivo"), None) == []
     mixed = plan("visivo")
     mixed.vincoli.append(Constraint(fonte="parlato", testo="mare"))
     mixed.combinazione = "almeno_uno"

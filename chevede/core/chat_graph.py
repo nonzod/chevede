@@ -3,7 +3,7 @@
 import json
 import re
 from collections.abc import Callable
-from typing import Any, TypedDict
+from typing import Any, Literal, TypedDict
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
@@ -36,6 +36,28 @@ class Rationale(BaseModel):
 class Rationales(BaseModel):
     model_config = ConfigDict(extra="forbid")
     motivazioni: list[Rationale]
+
+
+def reduced_constraints(question: str, text: str) -> list[Constraint]:
+    """Preserva la fonte esplicita della domanda anche senza planner."""
+    visual = re.search(
+        r"\b(?:scen[ae]|inquadratur[ae]|fotogramm[ia]|immagin[ei]|"
+        r"si vede|si vedono|mostra(?:no)?|visibil[ei])\b",
+        question,
+        re.IGNORECASE,
+    )
+    spoken = re.search(
+        r"\b(?:si dice|si sente|pronunciat[oaie]|parlat[oaie]|dialog[oh]i?|"
+        r"trascrizion[ei]|nel parlato)\b",
+        question,
+        re.IGNORECASE,
+    )
+    sources: list[Literal["visivo", "parlato"]] = ["visivo", "parlato"]
+    if visual and not spoken:
+        sources = ["visivo"]
+    elif spoken and not visual:
+        sources = ["parlato"]
+    return [Constraint(fonte=source, testo=text) for source in sources]
 
 
 def widened_plan(plan: QueryPlan) -> tuple[QueryPlan, str] | None:
@@ -97,10 +119,7 @@ def build_chat_graph(
             search_text = next((part for part in quoted.groups() if part), None) if quoted else None
             search_text = search_text or state["question"]
             parsed = QueryPlan(
-                vincoli=[
-                    Constraint(fonte="visivo", testo=search_text),
-                    Constraint(fonte="parlato", testo=search_text),
-                ],
+                vincoli=reduced_constraints(state["question"], search_text),
                 combinazione="almeno_uno",
                 granularita="scena",
                 filtri=Filters(),

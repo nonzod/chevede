@@ -211,6 +211,12 @@ def hybrid_search(
         raise SearchUnavailable("Non è ancora disponibile una run pubblicata")
     if expected_run_id is not None and run.pk != expected_run_id:
         raise SearchUnavailable("La run pubblicata è cambiata: ripetere la ricerca")
+    speech_only = (
+        run.configuration.payload.get("settings", {}).get("analysis_sources", {}).get("value")
+        == "speech"
+    )
+    if speech_only and all(item.fonte == "visivo" for item in plan.vincoli):
+        return []
     model = run.configuration.model_references.filter(role="embedding").first()
     semantic = [item for item in plan.vincoli if item.fonte != "catalogo"]
     if semantic and (model is None or embeddings is None or embeddings.model_id != model.model_id):
@@ -240,10 +246,6 @@ def hybrid_search(
             cursor.execute("SELECT set_config(%s, %s, true)", [key, str(value)])
     matches: dict[int, list[Evidence]] = defaultdict(list)
     allowed_videos = accessible_videos(user)
-    speech_only = (
-        run.configuration.payload.get("settings", {}).get("analysis_sources", {}).get("value")
-        == "speech"
-    )
     for index, constraint in enumerate(plan.vincoli):
         sources = _sources(constraint)
         for source in sources:

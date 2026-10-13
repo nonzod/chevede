@@ -26,6 +26,7 @@
     </article>
     {% empty %}
       {% if item.hidden %}<p>I risultati non sono più disponibili con i permessi o la run attuali.</p>
+      {% elif item.visual_unavailable %}<p>La run pubblicata contiene solo parlato: le scene visive non sono ancora indicizzate. Questa domanda non può essere verificata con i dati disponibili.</p>
       {% else %}<p>Nessuna corrispondenza trovata.</p>{% endif %}
     {% endfor %}
   {% endif %}

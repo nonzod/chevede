@@ -49,9 +49,14 @@ def production_services(user: Any, run: AnalysisRun, values: dict[str, Any]) -> 
         return client_for_run(run, role)
 
     def search(plan: QueryPlan) -> list[SearchResult]:
+        speech_only = (
+            run.configuration.payload.get("settings", {}).get("analysis_sources", {}).get("value")
+            == "speech"
+        )
         embeddings = (
             query_embeddings_for_run(run)
             if any(item.fonte != "catalogo" for item in plan.vincoli)
+            and not (speech_only and all(item.fonte == "visivo" for item in plan.vincoli))
             else None
         )
         return hybrid_search(user, plan, embeddings, expected_run_id=run.pk, configuration=values)
