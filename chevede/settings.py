@@ -23,6 +23,7 @@ class BootstrapSettings(BaseModel):
     database_host: str = Field(min_length=1)
     database_port: int = Field(default=5432, ge=1, le=65535)
     allowed_hosts: list[str] = Field(min_length=1)
+    csrf_trusted_origins: list[str]
     work_dir: Path
     debug: bool = False
 
@@ -36,9 +37,14 @@ try:
             "database_password": os.environ["POSTGRES_PASSWORD"],
             "database_host": os.environ.get("POSTGRES_HOST", "postgres"),
             "database_port": os.environ.get("POSTGRES_PORT", "5432"),
-            "allowed_hosts": os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(
-                ","
-            ),
+            "allowed_hosts": os.environ.get(
+                "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,multivac.tail60df09.ts.net"
+            ).split(","),
+            "csrf_trusted_origins": [
+                origin.strip()
+                for origin in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
+                if origin.strip()
+            ],
             "work_dir": os.environ.get("CHEVEDE_WORK_DIR", "/work"),
             "debug": os.environ.get("DJANGO_DEBUG", "false").lower() == "true",
         }
@@ -49,6 +55,7 @@ except (KeyError, ValidationError) as exc:
 SECRET_KEY = bootstrap.secret_key
 DEBUG = bootstrap.debug
 ALLOWED_HOSTS = bootstrap.allowed_hosts
+CSRF_TRUSTED_ORIGINS = bootstrap.csrf_trusted_origins
 WORK_DIR = bootstrap.work_dir
 DATABASES = {
     "default": {

@@ -15,6 +15,10 @@ I video di prova andranno in `demo/video/` e sono montati in sola lettura.
    concordata usa `CHEVEDE_WEB_BIND=0.0.0.0` e `DJANGO_ALLOWED_HOSTS=*`, così
    l'admin risponde a qualsiasi IP locale della macchina. Limitare la porta
    8000 alla rete desiderata tramite il firewall della workstation.
+   Se l'app è raggiunta tramite un proxy HTTPS, impostare
+   `DJANGO_CSRF_TRUSTED_ORIGINS` con l'origine esatta (per esempio
+   `https://multivac.tail60df09.ts.net`); per più origini usare una lista
+   separata da virgole. Riavviare `web` dopo la modifica di `.env`.
 2. Eseguire `docker compose up -d postgres web worker-cpu`. Il servizio
    `migrate` applica automaticamente le migrazioni prima di avviare web e worker.
 3. Verificare `http://127.0.0.1:8000/health/` e creare l'utente admin con
