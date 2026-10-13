@@ -5,7 +5,7 @@ from typing import Any
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 
-from chevede.core.models import AnalysisRun, Scene, TranscriptChunk
+from chevede.core.models import AnalysisRun, PipelineStep, Scene, TranscriptChunk, TranscriptSegment
 from chevede.core.permissions import accessible_videos
 
 
@@ -16,6 +16,7 @@ class Command(BaseCommand):
         parser.add_argument("--authorized-user", required=True)
         parser.add_argument("--denied-user", required=True)
         parser.add_argument("--video-id", type=int, action="append", required=True)
+        parser.add_argument("--run-id", type=int)
 
     def handle(self, *args: Any, **options: Any) -> None:
         users = get_user_model().objects
@@ -27,15 +28,26 @@ class Command(BaseCommand):
             raise CommandError("Usare due utenti distinti.")
 
         selected_ids = set(options["video_id"])
-        published = list(
-            AnalysisRun.objects.filter(published=True, status=AnalysisRun.Status.COMPLETE)
-            .select_related("configuration")
-            .order_by("pk")
-        )
-        self.stdout.write(f"Run complete pubblicate: {[run.pk for run in published]}")
-        if len(published) != 1:
-            raise CommandError("La prova chat richiede esattamente una run completa pubblicata.")
-        run = published[0]
+        if options["run_id"] is None:
+            published = list(
+                AnalysisRun.objects.filter(published=True, status=AnalysisRun.Status.COMPLETE)
+                .select_related("configuration")
+                .order_by("pk")
+            )
+            self.stdout.write(f"Run complete pubblicate: {[run.pk for run in published]}")
+            if len(published) != 1:
+                raise CommandError(
+                    "La prova chat richiede esattamente una run completa pubblicata."
+                )
+            run = published[0]
+        else:
+            run = (
+                AnalysisRun.objects.filter(pk=options["run_id"], status=AnalysisRun.Status.COMPLETE)
+                .select_related("configuration")
+                .first()
+            )
+            if run is None:
+                raise CommandError("La prova richiede una run completa esistente.")
         speech_only = (
             run.configuration.payload.get("settings", {}).get("analysis_sources", {}).get("value")
             == "speech"
@@ -108,7 +120,18 @@ class Command(BaseCommand):
                 f"{denied.username}={video.pk in denied_ids}"
             )
             if speech_only and spoken == 0:
-                raise CommandError(f"Video {video.pk}: manca un embedding del parlato valido.")
+                has_text = TranscriptChunk.objects.filter(run=run, video=video).exists()
+                has_text |= TranscriptSegment.objects.filter(run=run, video=video).exists()
+                indexed = PipelineStep.objects.filter(
+                    run=run,
+                    video=video,
+                    name=PipelineStep.Name.INDEXED,
+                    status=PipelineStep.Status.COMPLETE,
+                    config_hash=run.configuration.digest,
+                ).exists()
+                if has_text or not indexed:
+                    raise CommandError(f"Video {video.pk}: manca un embedding del parlato valido.")
+                self.stdout.write(f"Video {video.pk}: nessun parlato rilevato.")
             if (
                 speech_only
                 and Scene.objects.filter(run=run, video=video, embedding__isnull=False).exists()

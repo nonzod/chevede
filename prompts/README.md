@@ -2,13 +2,14 @@
 
 ## Punto di ripartenza
 
-- **Ultimo aggiornamento:** 2026-10-12. M04 aperta; POC parlato Boris utilizzabile in modalità ridotta. `analysis_sources=speech` è versionato in `SystemSetting`; `full` resta il valore corrente per le nuove run.
+- **Ultimo aggiornamento:** 2026-10-13. M04 aperta; POC parlato Boris utilizzabile in modalità ridotta. `analysis_sources=full` resta il valore corrente per le nuove run.
 - **Run pubblicata:** la run 11 `trial` contiene 37 blocchi trascritti con embedding, senza dati visivi. Nicola Tomassoni ha ascoltato la clip, accettato «senza data», le condizioni pyannote e il benchmark; modelli 1/2/4 abilitati sul profilo 1. La run 12 resta prova non pubblicata; la run 10 visiva resta scartata. [Evidenze](../docs/prove-reali-M04-parlato-2026-10-09.md).
 - **Prova chat:** `preflight_chat_smoke` passato. La domanda `In quale video si dice «Tu la firmi senza date»?` restituisce Boris per primo a 01:03, con titolo, file e percorso dal DB; la UI mostra 01:03 e segnala la modalità ridotta. `demo_denied` non vede risultati né la cronologia altrui. Altri nove intervalli meno pertinenti compaiono nella stessa risposta.
 - **GPU:** run 12, lotto 8, 285 campioni a 500 ms; picco 6564 MiB su 12282 MiB senza errori di fase. Checksum locali dei modelli 1/2/4 verificati. Rapporti in `.work/trials/run-11/` e `.work/trials/run-12/`; credenziali demo solo in `.work/trials/run-11/demo-credentials.txt` (0600).
-- **Verifiche:** suite completa 249 test, Ruff, formattazione, mypy e `git diff --check` passati dopo la localizzazione dei segmenti. Test mirati di ricerca e chat passati.
-- **Pendenti:** qualità visiva e revisione delle altre clip e dei video lunghi per completare M04. La modalità chat con planner/reasoner vLLM e il ranking dei risultati secondari restano da provare e tarare; il modello visivo 6 è disabilitato.
-- **Prossimo passo concreto:** chiudere le verifiche e il commit del POC parlato; poi riprendere la diagnosi della qualità visiva e procedere a M05 secondo le dipendenze delle milestone.
+- **Nuova prova:** run 13 `trial` non pubblicata, lotto 9 completo su Boris e clip 3–9: otto video indicizzati, 41 blocchi parlati con embedding, zero descrizioni visive. Il preflight della run passa con `demo_reader` e `demo_denied`, distinguendo le clip senza parlato. [Rapporto e audio da ascoltare](../docs/prove-reali-M04-parlato-clip-2026-10-13.md).
+- **Verifiche:** suite completa 253 test, Ruff, formattazione, mypy e `git diff --check` passati sull'immagine web ricostruita.
+- **Pendenti:** ascolto e revisione della run 13 prima di qualsiasi pubblicazione; qualità visiva e film lungo per completare M04. La chat con planner/reasoner vLLM e il ranking dei risultati secondari restano da provare; modello visivo 6 disabilitato.
+- **Prossimo passo concreto:** ascoltare le clip della run 13 e confrontare le trascrizioni; poi verificare la chat sulla run candidata e riprendere la diagnosi visiva. M05 procede sulle attività indipendenti.
 
 ## Fonti e perimetro
 

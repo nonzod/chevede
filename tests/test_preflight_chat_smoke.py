@@ -113,6 +113,104 @@ def test_preflight_accepts_speech_run_with_matching_transcript_embedding() -> No
 
 
 @pytest.mark.django_db
+def test_preflight_can_check_complete_unpublished_run_by_id() -> None:
+    allowed, run, record, video, _ = fixture(sources="speech")
+    get_user_model().objects.create_user(username="denied")
+    TranscriptChunk.objects.create(
+        run=run,
+        video=video,
+        position=0,
+        start_ms=62000,
+        end_ms=64000,
+        text="Tu la firmi senza data",
+        speakers=["Voce 1"],
+        embedding=vector(),
+        embedding_model=record,
+    )
+    run.published = False
+    run.published_at = None
+    run.save()
+    output = StringIO()
+
+    call_command(
+        "preflight_chat_smoke",
+        authorized_user=allowed.username,
+        denied_user="denied",
+        video_id=[video.pk],
+        run_id=run.pk,
+        stdout=output,
+    )
+
+    assert f"Run {run.pk}" in output.getvalue()
+    assert "reader=True, denied=False" in output.getvalue()
+    assert "primo blocco 1:02" in output.getvalue()
+    assert not Conversation.objects.exists() and not ChatTurn.objects.exists()
+
+
+@pytest.mark.django_db
+def test_preflight_rejects_incomplete_selected_run() -> None:
+    allowed, run, _, video, _ = fixture()
+    get_user_model().objects.create_user(username="denied")
+    run.published = False
+    run.published_at = None
+    run.status = run.Status.RUNNING
+    run.save()
+
+    with pytest.raises(CommandError, match="run completa"):
+        call_command(
+            "preflight_chat_smoke",
+            authorized_user=allowed.username,
+            denied_user="denied",
+            video_id=[video.pk],
+            run_id=run.pk,
+            stdout=StringIO(),
+        )
+
+
+@pytest.mark.django_db
+def test_preflight_accepts_indexed_video_without_speech() -> None:
+    allowed, run, _, video, _ = fixture(sources="speech")
+    get_user_model().objects.create_user(username="denied")
+    output = StringIO()
+
+    call_command(
+        "preflight_chat_smoke",
+        authorized_user=allowed.username,
+        denied_user="denied",
+        video_id=[video.pk],
+        run_id=run.pk,
+        stdout=output,
+    )
+
+    assert f"Video {video.pk}: nessun parlato rilevato." in output.getvalue()
+
+
+@pytest.mark.django_db
+def test_preflight_rejects_unembedded_transcript() -> None:
+    allowed, run, _, video, _ = fixture(sources="speech")
+    get_user_model().objects.create_user(username="denied")
+    TranscriptChunk.objects.create(
+        run=run,
+        video=video,
+        position=0,
+        start_ms=62000,
+        end_ms=64000,
+        text="Parlato presente",
+        speakers=["Voce 1"],
+    )
+
+    with pytest.raises(CommandError, match="manca un embedding del parlato valido"):
+        call_command(
+            "preflight_chat_smoke",
+            authorized_user=allowed.username,
+            denied_user="denied",
+            video_id=[video.pk],
+            run_id=run.pk,
+            stdout=StringIO(),
+        )
+
+
+@pytest.mark.django_db
 def test_preflight_rejects_visual_embedding_in_speech_run() -> None:
     allowed, run, record, video, _ = fixture(sources="speech")
     get_user_model().objects.create_user(username="denied")
